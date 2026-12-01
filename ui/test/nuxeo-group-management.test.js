@@ -14,6 +14,35 @@ import '../nuxeo-user-group-management/nuxeo-group-management.js';
 suite('nuxeo-group-management', () => {
   let el;
 
+  // with the user/group external id enabled (NXP-33313) the entity `id` is a generated UID, while `memberUsers`,
+  // `memberGroups` and ACEs hold usernames / group names
+  const ADMINISTRATORS = {
+    'entity-type': 'group',
+    id: '01a230d9-a5d4-73ab-9ca0-217bee55cf37',
+    name: 'administrators',
+    groupname: 'administrators',
+    grouplabel: 'Administrators group',
+    properties: { groupname: 'administrators', grouplabel: 'Administrators group' },
+    memberUsers: ['Administrator'],
+    memberGroups: [],
+  };
+  const MEMBERS = {
+    'entity-type': 'group',
+    id: '01a230d9-a5d4-723f-8016-493bb450b836',
+    name: 'members',
+    groupname: 'members',
+    grouplabel: 'Members group',
+    properties: { groupname: 'members', grouplabel: 'Members group' },
+    memberUsers: ['jdoe', 'bob'],
+    memberGroups: ['nested'],
+  };
+  const JDOE = {
+    'entity-type': 'user',
+    id: '01a230da-1637-759d-a8ae-685d80d3efb0',
+    name: 'jdoe',
+    properties: { username: 'jdoe', firstName: 'John', lastName: 'Doe', email: 'jdoe@example.com' },
+  };
+
   setup(async () => {
     el = await fixture(
       html`
@@ -38,6 +67,19 @@ suite('nuxeo-group-management', () => {
       expect(el._hasAdministrationPermissions(pu)).to.be.false;
       el.groupname = 'editors';
       expect(el._hasAdministrationPermissions(pu)).to.be.true;
+    });
+
+    test('uses the name of the fetched group when groupname is its generated UID', () => {
+      // opened from the search, `groupname` holds the group `id`, a generated UID with the external id enabled
+      sinon.stub(el.$.request, 'get').returns(Promise.resolve());
+      const pu = { isAdministrator: false, extendedGroups: [{ name: 'powerusers' }] };
+      el.groupname = ADMINISTRATORS.id;
+      expect(el._hasAdministrationPermissions(pu, ADMINISTRATORS)).to.be.false;
+      el.group = ADMINISTRATORS;
+      expect(el._hasAdministrationPermissions(pu)).to.be.false;
+      expect(el._hasAdministrationPermissions(pu, { id: MEMBERS.id, properties: { groupname: 'members' } })).to.be.true;
+      expect(el._hasAdministrationPermissions(pu, MEMBERS)).to.be.true;
+      el.$.request.get.restore();
     });
   });
 
@@ -412,6 +454,43 @@ suite('nuxeo-group-management', () => {
   });
 
   suite('_toggleDeleteDialog', () => {
+    test('uses the username / group name of entities whose id is a generated UID', () => {
+      sinon.stub(el.$.rmFromGroupDialog, 'toggle');
+      const user = JSON.parse(JSON.stringify(JDOE));
+      el._toggleDeleteDialog({ model: { item: user } });
+      expect(el._removedMember.id).to.equal('jdoe');
+      expect(el._removedMember['entity-type']).to.equal('user');
+      // the listed entity is left untouched
+      expect(user.id).to.equal(JDOE.id);
+      el._toggleDeleteDialog({
+        model: { item: { 'entity-type': 'user', id: JDOE.id, properties: { username: 'jdoe' } } },
+      });
+      expect(el._removedMember.id).to.equal('jdoe');
+      el._toggleDeleteDialog({
+        model: { item: { 'entity-type': 'group', id: MEMBERS.id, groupname: 'nested', properties: {} } },
+      });
+      expect(el._removedMember.id).to.equal('nested');
+      el.$.rmFromGroupDialog.toggle.restore();
+    });
+
+    test('removes a member listed with a generated UID from the group', async () => {
+      sinon.stub(el.$.rmFromGroupDialog, 'toggle');
+      sinon.stub(el.$.editRequest, 'put').returns(Promise.resolve());
+      sinon.stub(el, '_fetchUsers');
+      el.group = JSON.parse(JSON.stringify(MEMBERS));
+      el.activity = [{ 'entity-type': 'user', id: 'jdoe', type: 'USER_TYPE', displayLabel: 'John Doe' }];
+      el._toggleDeleteDialog({ model: { item: JSON.parse(JSON.stringify(JDOE)) } });
+      el._removeMember();
+      await flush();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(el.$.editRequest.data.memberUsers).to.deep.equal(['bob']);
+      expect(el.$.editRequest.put).to.have.been.calledOnce;
+      expect(el.activity).to.be.empty;
+      el.$.rmFromGroupDialog.toggle.restore();
+      el.$.editRequest.put.restore();
+      el._fetchUsers.restore();
+    });
+
     test('maps user vs group id field', () => {
       sinon.stub(el.$.rmFromGroupDialog, 'toggle');
       el._toggleDeleteDialog({
@@ -833,6 +912,57 @@ suite('nuxeo-group-management', () => {
       el._fetchGroups();
       expect(el.$.groups.params.sortBy).to.equal('grouplabel');
       expect(el.$.groups.params.sortOrder).to.equal('desc');
+    });
+  });
+
+  suite('group opened by its generated UID', () => {
+    setup(() => {
+      sinon.stub(el.$.request, 'get').returns(Promise.resolve());
+      const table = el.shadowRoot.querySelector('nuxeo-user-group-permissions-table');
+      sinon.stub(table, '_fetchPermissions');
+    });
+
+    teardown(() => {
+      el.$.request.get.restore();
+    });
+
+    test('re-evaluates the edit actions for a power user once the group is fetched', async () => {
+      const actionsShown = () => {
+        const actions = el.shadowRoot.querySelector('.header-actions');
+        return !!actions && getComputedStyle(actions).display !== 'none';
+      };
+      el._currentUser = { isAdministrator: false, extendedGroups: [{ name: 'powerusers' }] };
+      el.groupname = ADMINISTRATORS.id;
+      await flush();
+      // the administrators group is fetched: a power user cannot edit it
+      el.group = ADMINISTRATORS;
+      await flush();
+      expect(actionsShown()).to.be.false;
+      el.groupname = MEMBERS.id;
+      el.group = MEMBERS;
+      await flush();
+      expect(actionsShown()).to.be.true;
+    });
+
+    test('lists the permissions of the group name', async () => {
+      el.groupname = MEMBERS.id;
+      el.group = MEMBERS;
+      await flush();
+      const table = el.shadowRoot.querySelector('nuxeo-user-group-permissions-table');
+      expect(table.entity).to.equal('members');
+    });
+
+    test('shows the group name in the remove member tooltip', async () => {
+      // echo the translation arguments, so that the tooltip reveals which group identifier it was given
+      el.i18n = (key, ...args) => [key, ...args].join(' ');
+      el._currentUser = { isAdministrator: true };
+      el.groupname = MEMBERS.id;
+      el.group = MEMBERS;
+      el.memberUsers = { entries: [JDOE] };
+      await flush();
+      const removeButton = el.shadowRoot.querySelector('paper-icon-button[icon="nuxeo:clear"]');
+      expect(removeButton).to.exist;
+      expect(removeButton.title).to.equal('groupManagement.removeFrom members');
     });
   });
 });
