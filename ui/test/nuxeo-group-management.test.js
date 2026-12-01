@@ -62,11 +62,15 @@ suite('nuxeo-group-management', () => {
     });
 
     test('allows power user except on administrators group', () => {
+      sinon.stub(el.$.request, 'get').returns(Promise.resolve());
       const pu = { isAdministrator: false, extendedGroups: [{ name: 'powerusers' }] };
       el.groupname = 'administrators';
+      el.group = ADMINISTRATORS;
       expect(el._hasAdministrationPermissions(pu)).to.be.false;
       el.groupname = 'editors';
+      el.group = { 'entity-type': 'group', id: 'editors', groupname: 'editors' };
       expect(el._hasAdministrationPermissions(pu)).to.be.true;
+      el.$.request.get.restore();
     });
 
     test('uses the name of the fetched group when groupname is its generated UID', () => {
@@ -77,8 +81,28 @@ suite('nuxeo-group-management', () => {
       expect(el._hasAdministrationPermissions(pu, ADMINISTRATORS)).to.be.false;
       el.group = ADMINISTRATORS;
       expect(el._hasAdministrationPermissions(pu)).to.be.false;
-      expect(el._hasAdministrationPermissions(pu, { id: MEMBERS.id, properties: { groupname: 'members' } })).to.be.true;
-      expect(el._hasAdministrationPermissions(pu, MEMBERS)).to.be.true;
+      const members = { id: MEMBERS.id, properties: { groupname: 'members' } };
+      expect(el._hasAdministrationPermissions(pu, members, MEMBERS.id)).to.be.true;
+      expect(el._hasAdministrationPermissions(pu, MEMBERS, MEMBERS.id)).to.be.true;
+      expect(el._hasAdministrationPermissions(pu, MEMBERS, 'members')).to.be.true;
+      el.$.request.get.restore();
+    });
+
+    test('denies a power user until the requested group is fetched', () => {
+      sinon.stub(el.$.request, 'get').returns(Promise.resolve());
+      const pu = { isAdministrator: false, extendedGroups: [{ name: 'powerusers' }] };
+      el.groupname = MEMBERS.id;
+      el.group = MEMBERS;
+      expect(el._hasAdministrationPermissions(pu)).to.be.true;
+      // the previous group stays loaded while the next one is fetched, and if that fetch fails
+      el.groupname = 'administrators';
+      expect(el._hasAdministrationPermissions(pu)).to.be.false;
+      el.groupname = ADMINISTRATORS.id;
+      expect(el._hasAdministrationPermissions(pu)).to.be.false;
+      // not loaded at all
+      expect(el._hasAdministrationPermissions(pu, null, MEMBERS.id)).to.be.false;
+      // administrators are not affected
+      expect(el._hasAdministrationPermissions({ isAdministrator: true }, null, 'administrators')).to.be.true;
       el.$.request.get.restore();
     });
   });
@@ -942,6 +966,10 @@ suite('nuxeo-group-management', () => {
       el.group = MEMBERS;
       await flush();
       expect(actionsShown()).to.be.true;
+      // navigating to another group hides them while members is still the loaded group
+      el.groupname = 'administrators';
+      await flush();
+      expect(actionsShown()).to.be.false;
     });
 
     test('lists the permissions of the group name', async () => {
