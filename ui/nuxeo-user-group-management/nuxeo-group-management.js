@@ -325,7 +325,7 @@ import '../nuxeo-sort-styles.js';
               <h5 class="counter">[[_countUsers(group.memberUsers)]] + [[_countGroups(group.memberGroups)]]</h5>
             </div>
 
-            <dom-if if="[[_canEditGroup(readonly, _currentUser, group)]]">
+            <dom-if if="[[_canEditGroup(readonly, _currentUser, group, groupname)]]">
               <template>
                 <div class="layout horizontal header-actions">
                   <paper-button
@@ -471,7 +471,7 @@ import '../nuxeo-sort-styles.js';
                         </div>
 
                         <div class="table-actions" role="columnheader">
-                          <dom-if if="[[_canEditGroup(readonly, _currentUser, group)]]">
+                          <dom-if if="[[_canEditGroup(readonly, _currentUser, group, groupname)]]">
                             <template>
                               <paper-icon-button
                                 icon="nuxeo:clear"
@@ -502,7 +502,7 @@ import '../nuxeo-sort-styles.js';
                     <div class="flex-4 preserve-white-space" role="columnheader">[[item.id]]</div>
                     <div class="flex-4" role="columnheader"></div>
                     <div class="table-actions" role="columnheader">
-                      <dom-if if="[[_canEditGroup(readonly, _currentUser, group)]]">
+                      <dom-if if="[[_canEditGroup(readonly, _currentUser, group, groupname)]]">
                         <template>
                           <paper-icon-button
                             icon="nuxeo:clear"
@@ -588,7 +588,7 @@ import '../nuxeo-sort-styles.js';
                         </div>
                         <div class="flex-4 preserve-white-space" role="columnheader">[[item.groupname]]</div>
                         <div class="table-actions" role="columnheader">
-                          <dom-if if="[[_canEditGroup(readonly, _currentUser, group)]]">
+                          <dom-if if="[[_canEditGroup(readonly, _currentUser, group, groupname)]]">
                             <template>
                               <paper-icon-button
                                 icon="nuxeo:clear"
@@ -747,15 +747,22 @@ import '../nuxeo-sort-styles.js';
       });
     }
 
-    _hasAdministrationPermissions(user, group) {
-      // `groupname` can hold the group's generated UID (e.g. when opened from the search), so prefer the name of
-      // the fetched group
-      const groupname = this._groupname(group || this.group) || this.groupname;
-      return user && (user.isAdministrator || (this.isMember(user, 'powerusers') && groupname !== 'administrators'));
+    _hasAdministrationPermissions(user, group = this.group, groupname = this.groupname) {
+      if (!user) {
+        return false;
+      }
+      if (user.isAdministrator) {
+        return true;
+      }
+      // A power user can manage any group but `administrators`. Decide on the fetched group, as `groupname` (the
+      // requested group) can be its generated UID, and only once the fetched group is the requested one: the previous
+      // group stays loaded while the next one is fetched, and if that fetch fails.
+      const isRequested = !!group && !!groupname && (groupname === group.id || groupname === this._groupname(group));
+      return isRequested && this.isMember(user, 'powerusers') && this._groupname(group) !== 'administrators';
     }
 
-    _canEditGroup(readonly, currentUser, group) {
-      return !readonly && this._hasAdministrationPermissions(currentUser, group);
+    _canEditGroup(readonly, currentUser, group, groupname) {
+      return !readonly && this._hasAdministrationPermissions(currentUser, group, groupname);
     }
 
     _username(user) {
