@@ -974,7 +974,7 @@ import '../nuxeo-sort-styles.js';
       // `memberUsers` / `memberGroups` hold usernames / group names, while the entity `id` is a generated UID when
       // the user/group external id is enabled
       const id = item['entity-type'] === 'user' ? this._username(item) : this._groupname(item);
-      this._removedMember = Object.assign({}, item, { id });
+      this._removedMember = { ...item, id };
       this.$.rmFromGroupDialog.toggle();
     }
 
