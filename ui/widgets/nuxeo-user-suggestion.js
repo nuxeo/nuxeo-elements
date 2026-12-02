@@ -263,7 +263,7 @@ import './nuxeo-user-group-formatter.js';
         } else if (item.displayLabel) {
           content = item.displayLabel;
         } else {
-          content = item.id ? item.id : item;
+          content = item.id ? this._entityName(item) : item;
         }
       }
       return `<span class="preserve-white-space">${escapeHTML(content)}</span>`;
@@ -285,8 +285,26 @@ import './nuxeo-user-group-formatter.js';
     }
 
     _idFunction(item) {
+      const id = this._entityName(item);
       if (this.prefixed) {
-        return item.prefixed_id ? item.prefixed_id : `${item['entity-type']}:${item.id}`;
+        return item.prefixed_id ? item.prefixed_id : `${item['entity-type']}:${id}`;
+      }
+      return id;
+    }
+
+    /**
+     * Returns the username / group name of a REST user / group entity (e.g. a resolved document property), whose
+     * `id` is a generated UID when the user/group external id is enabled. Suggestion entries have no `properties`
+     * and already use the name as `id`.
+     */
+    _entityName(item) {
+      if (item.properties) {
+        if (item['entity-type'] === 'user') {
+          return item.name || item.properties.username || item.id;
+        }
+        if (item['entity-type'] === 'group') {
+          return item.groupname || item.properties.groupname || item.id;
+        }
       }
       return item.id;
     }
