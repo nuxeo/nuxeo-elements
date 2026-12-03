@@ -130,12 +130,22 @@ export const I18nBehavior = {
 
   created() {
     this.localeLoadedHandler = this.refreshI18n.bind(this);
+  },
+
+  // The document listener is registered on attach (not in created()) so an element that is stamped
+  // but never attached - e.g. data-table rows rendered into a table that is already detached - never
+  // registers one. detached() would never run for it, and the listener (which holds the element, and
+  // through it the whole view) would stay on the document for the lifetime of the page.
+  attached() {
     document.addEventListener('i18n-locale-loaded', this.localeLoadedHandler);
+    // the locale may have changed while the element was detached (re-attached elements)
+    if (this.i18n !== window.nuxeo.I18n.translate) {
+      this.refreshI18n();
+    }
   },
 
   detached() {
     document.removeEventListener('i18n-locale-loaded', this.localeLoadedHandler);
-    this.localeLoadedHandler = null;
   },
 
   refreshI18n() {
