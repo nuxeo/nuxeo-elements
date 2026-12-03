@@ -112,6 +112,7 @@ suite('nuxeo-data-table-settings', () => {
     });
 
     test('should tell whether column changes are pending when a scope is picked', async () => {
+      element.scope = 'all';
       element.toggleColsSettingsPopup();
       await flush();
       const spy = sinon.spy();
@@ -159,6 +160,7 @@ suite('nuxeo-data-table-settings', () => {
 
     test('should save a change back to the opening columns after a scope switch restored others', async () => {
       element.set('columns.1.hidden', true);
+      element.scope = 'all';
       element.toggleColsSettingsPopup();
       await flush();
       element.shadowRoot.querySelector('paper-radio-button[name="document"]').click();
@@ -174,6 +176,7 @@ suite('nuxeo-data-table-settings', () => {
 
     test('should start from the restored columns after a change undone before a scope switch', async () => {
       element.set('columns.1.hidden', true);
+      element.scope = 'all';
       element.toggleColsSettingsPopup();
       await flush();
       toggle(1);
@@ -185,6 +188,7 @@ suite('nuxeo-data-table-settings', () => {
     });
 
     test('should save a change undone after picking this document only, which saved it', async () => {
+      element.scope = 'all';
       element.toggleColsSettingsPopup();
       await flush();
       toggle(1);
@@ -201,6 +205,7 @@ suite('nuxeo-data-table-settings', () => {
     });
 
     test('should save the default columns when all were hidden and saved for this document only', async () => {
+      element.scope = 'all';
       element.toggleColsSettingsPopup();
       await flush();
       element.columns.forEach((column, idx) => {
@@ -217,6 +222,7 @@ suite('nuxeo-data-table-settings', () => {
     });
 
     test('should keep changes pending when picking this document only, then all documents', async () => {
+      element.scope = 'all';
       element.toggleColsSettingsPopup();
       await flush();
       toggle(1);
@@ -357,9 +363,9 @@ suite('nuxeo-data-table-settings', () => {
     const scopeSection = () => element.shadowRoot.querySelector('.scope');
     const radio = (name) => element.shadowRoot.querySelector(`paper-radio-button[name="${name}"]`);
 
-    test('should be hidden by default and default to all documents', () => {
+    test('should be hidden by default and default to this document only', () => {
       expect(scopeSection().hidden).to.be.true;
-      expect(element.scope).to.equal('all');
+      expect(element.scope).to.equal('document');
     });
 
     test('should be shown when scopeEnabled is set', async () => {
@@ -369,24 +375,41 @@ suite('nuxeo-data-table-settings', () => {
       expect(element.shadowRoot.querySelector('#scope').getAttribute('aria-labelledby')).to.equal('scopeLabel');
     });
 
+    test('should list this document only first, selected by default, then all documents', async () => {
+      element.scopeEnabled = true;
+      await flush();
+      const names = Array.from(element.shadowRoot.querySelectorAll('#scope paper-radio-button')).map((r) => r.name);
+      expect(names).to.deep.equal(['document', 'all']);
+      expect(radio('document').checked).to.be.true;
+      expect(radio('all').checked).to.be.false;
+    });
+
     test('should update scope and fire settings-scope-selected when the user picks an option', async () => {
       element.scopeEnabled = true;
       await flush();
       const spy = sinon.spy();
       element.addEventListener('settings-scope-selected', spy);
-      radio('document').click();
-      expect(element.scope).to.equal('document');
+      radio('all').click();
+      expect(element.scope).to.equal('all');
       expect(spy).to.have.been.calledOnce;
       const event = spy.firstCall.args[0];
-      expect(event.detail).to.deep.equal({ scope: 'document', pendingChanges: false });
+      expect(event.detail).to.deep.equal({ scope: 'all', pendingChanges: false });
       expect(event.composed).to.be.true;
       expect(event.bubbles).to.be.true;
+      radio('document').click();
+      expect(element.scope).to.equal('document');
+      expect(spy).to.have.been.calledTwice;
+      expect(spy.secondCall.args[0].detail).to.deep.equal({ scope: 'document', pendingChanges: false });
     });
 
     test('should select the matching option when scope is set by code, without firing the event', async () => {
       element.scopeEnabled = true;
       const spy = sinon.spy();
       element.addEventListener('settings-scope-selected', spy);
+      element.scope = 'all';
+      await flush();
+      expect(radio('all').checked).to.be.true;
+      expect(radio('document').checked).to.be.false;
       element.scope = 'document';
       await flush();
       expect(radio('document').checked).to.be.true;
@@ -399,7 +422,7 @@ suite('nuxeo-data-table-settings', () => {
       await flush();
       const spy = sinon.spy();
       element.addEventListener('settings-scope-selected', spy);
-      radio('all').click();
+      radio('document').click();
       expect(spy).to.not.have.been.called;
     });
 
@@ -407,9 +430,9 @@ suite('nuxeo-data-table-settings', () => {
       const spy = sinon.spy();
       element.addEventListener('settings-scope-selected', spy);
       element._scopeSelected({ target: { selected: '' } });
-      element._scopeSelected({ target: { selected: 'all' } });
+      element._scopeSelected({ target: { selected: 'document' } });
       expect(spy).to.not.have.been.called;
-      expect(element.scope).to.equal('all');
+      expect(element.scope).to.equal('document');
     });
   });
 });

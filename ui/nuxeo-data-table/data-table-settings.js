@@ -108,11 +108,11 @@ import '../nuxeo-button-styles.js';
               aria-labelledby="scopeLabel"
               on-paper-radio-group-changed="_scopeSelected"
             >
-              <paper-radio-button name="all" noink>
-                [[i18n('tableSettings.columnSettings.applyTo.all')]]
-              </paper-radio-button>
               <paper-radio-button name="document" noink>
                 [[i18n('tableSettings.columnSettings.applyTo.document')]]
+              </paper-radio-button>
+              <paper-radio-button name="all" noink>
+                [[i18n('tableSettings.columnSettings.applyTo.all')]]
               </paper-radio-button>
             </paper-radio-group>
           </div>
@@ -157,11 +157,12 @@ import '../nuxeo-button-styles.js';
           value: false,
         },
         /**
-         * Where column changes apply: `all` (every document of this type) or `document` (this document only).
+         * Where column changes apply: `document` (this document only, the default) or `all` (every document of
+         * this type).
          */
         scope: {
           type: String,
-          value: 'all',
+          value: 'document',
           notify: true,
         },
       };

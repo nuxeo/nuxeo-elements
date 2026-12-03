@@ -1193,15 +1193,17 @@ suite('nuxeo-data-table', () => {
       const settings = table.querySelector('nuxeo-data-table-settings');
       expect(table.settingsScopeEnabled).to.be.false;
       expect(settings.scopeEnabled).to.be.false;
-
-      table.settingsScopeEnabled = true;
-      table.settingsScope = 'document';
-      await flush();
-      expect(settings.scopeEnabled).to.be.true;
+      expect(table.settingsScope).to.equal('document');
       expect(settings.scope).to.equal('document');
 
-      settings.scope = 'all';
-      expect(table.settingsScope).to.equal('all');
+      table.settingsScopeEnabled = true;
+      table.settingsScope = 'all';
+      await flush();
+      expect(settings.scopeEnabled).to.be.true;
+      expect(settings.scope).to.equal('all');
+
+      settings.scope = 'document';
+      expect(table.settingsScope).to.equal('document');
     });
 
     // ELEMENTS-2005
