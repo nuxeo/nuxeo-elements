@@ -1191,9 +1191,10 @@ function hasRowDetailTemplate(node) {
               value: colSettings.filterValue,
               expression: colSettings.filterExpression || null,
             });
-          } else if (settings.columns[key] && column.filterValue) {
+          } else if (restoreQuery && settings.columns[key] && column.filterValue) {
             // A column the settings list without a filter value has no filter: clear the one it still shows, e.g. from
-            // an older copy of the settings applied before these (ELEMENTS-2017)
+            // an older copy of the settings applied before these (ELEMENTS-2017). Only for settings that carry the
+            // filters: others, e.g. the echo of a layout save, keep the filters of the session (ELEMENTS-2112).
             this.set(`columns.${idx}.filterValue`, '');
             clearedFilters.push(idx);
           }

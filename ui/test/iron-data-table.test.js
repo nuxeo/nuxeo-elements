@@ -2633,7 +2633,7 @@ suite('iron-data-table extras', () => {
       const provider = newProvider({ auto: true });
       const el = await tableWithProvider(provider);
       el.columns = [];
-      el.settings = { sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
+      el.settings = { persistQuerySettings: true, sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
       expect(provider.sort).to.deep.equal({ 'dc:title': 'asc' });
 
       el.resetLayout();
@@ -3007,6 +3007,7 @@ suite('iron-data-table extras', () => {
       const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
       const el = await tableWithProvider(provider);
       el.columns = [];
+      el.persistQuerySettings = true;
       el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
 
       el.resetLayout();
@@ -3027,6 +3028,7 @@ suite('iron-data-table extras', () => {
       const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
       const el = await tableWithProvider(provider);
       el.columns = [];
+      el.persistQuerySettings = true;
       el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
       el.resetLayout();
       const saved = JSON.parse(JSON.stringify(el.settings));
@@ -3044,6 +3046,7 @@ suite('iron-data-table extras', () => {
       const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
       const el = await tableWithProvider(provider);
       el.columns = [];
+      el.persistQuerySettings = true;
       el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
 
       el._sort({ detail: { path: 'dc:title', direction: null } });
@@ -3077,7 +3080,7 @@ suite('iron-data-table extras', () => {
       ];
 
       // e.g. the settings Reset Layout saved in another browser, applied after an older local copy with a filter
-      el.settings = { columns: { 'dc:title': { hidden: false, order: 0 } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, order: 0 } } };
 
       expect(el.columns.map((c) => c.filterValue)).to.deep.equal(['', 'bob']);
       expect(provider.params).to.deep.equal({ dc_creator: 'bob', ecm_fulltext: 'searched' });
@@ -3098,7 +3101,7 @@ suite('iron-data-table extras', () => {
       el.columns = [column({ field: 'dc:title', filterBy: 'dc_title' })];
       el.filters = [];
 
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'invoice' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'invoice' } } };
 
       expect(provider.params).to.deep.equal({ dc_title: 'invoice' });
       expect(provider.page).to.equal(1);
@@ -3114,7 +3117,11 @@ suite('iron-data-table extras', () => {
       el.paginable = true;
       el.columns = [column({ field: 'dc:title' })];
 
-      el.settings = { columns: { 'dc:title': { hidden: false } }, sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
+      el.settings = {
+        persistQuerySettings: true,
+        columns: { 'dc:title': { hidden: false } },
+        sortOrder: [{ path: 'dc:title', direction: 'asc' }],
+      };
 
       expect(provider.sort).to.deep.equal({ 'dc:title': 'asc' });
       expect(provider.page).to.equal(3);
@@ -3128,7 +3135,7 @@ suite('iron-data-table extras', () => {
       el.columns = [column({ field: 'dc:title', filterBy: 'dc_title', filterValue: 'typed' })];
       el.filters = [];
 
-      el.settings = { columns: { 'dc:title': { hidden: false } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false } } };
 
       expect(el.columns[0].filterValue).to.equal('');
       expect(provider.params).to.deep.equal({ dc_title: 'from the search form' });
@@ -3143,7 +3150,7 @@ suite('iron-data-table extras', () => {
       el.filters = [{ path: 'dc_title', value: 'invoice', name: 'Title' }];
 
       // e.g. the saved settings applied again once a save completes
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'invoice' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'invoice' } } };
 
       expect(el.clearSelection.callCount).to.equal(0);
       expect(provider.params).to.deep.equal({ dc_title: 'invoice' });
@@ -3157,7 +3164,10 @@ suite('iron-data-table extras', () => {
 
       // as read back from the stored settings: equal values in a new array
       el.settings = JSON.parse(
-        JSON.stringify({ columns: { 'dc:creator': { hidden: false, filterValue: ['bob', 'alice'] } } }),
+        JSON.stringify({
+          persistQuerySettings: true,
+          columns: { 'dc:creator': { hidden: false, filterValue: ['bob', 'alice'] } },
+        }),
       );
 
       expect(el.clearSelection.callCount).to.equal(0);
@@ -3170,7 +3180,7 @@ suite('iron-data-table extras', () => {
       el.columns = [column({ field: 'dc:title', filterBy: 'dc_title', filterValue: 'invoice' })];
       el.filters = [{ path: 'dc_title', value: 'invoice', name: 'Title' }];
 
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'report' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'report' } } };
 
       expect(provider.params).to.deep.equal({ dc_title: 'report' });
       expect(el.clearSelection.callCount).to.equal(1);
