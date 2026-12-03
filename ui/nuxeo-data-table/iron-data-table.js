@@ -536,11 +536,12 @@ function hasRowDetailTemplate(node) {
           value: false,
         },
         /**
-         * Where column changes apply: `all` (every document of this type) or `document` (this document only).
+         * Where column changes apply: `document` (this document only, the default) or `all` (every document of
+         * this type).
          */
         settingsScope: {
           type: String,
-          value: 'all',
+          value: 'document',
           notify: true,
         },
         /**
