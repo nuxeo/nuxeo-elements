@@ -143,11 +143,14 @@ suite('Nuxeo.I18nBehavior', () => {
         const host = await fixture(html`
           <nuxeo-i18n-behavior-host></nuxeo-i18n-behavior-host>
         `);
+        const initial = host.i18n;
         host.parentNode.removeChild(host);
-        const refresh = sinon.spy(host, 'refreshI18n');
         window.nuxeo.I18n.translate = (key) => `XX:${key}`;
         document.dispatchEvent(new Event('i18n-locale-loaded'));
-        expect(refresh.called).to.be.false;
+        // observe the effect rather than a spy: created() already bound the original refreshI18n into the listener,
+        // so a spy installed afterwards would be bypassed even by a leaked listener
+        expect(host.i18n).to.equal(initial);
+        expect(host.i18n).to.not.equal(window.nuxeo.I18n.translate);
       });
 
       test('a re-attached element picks up a locale change that happened while it was detached', async () => {
