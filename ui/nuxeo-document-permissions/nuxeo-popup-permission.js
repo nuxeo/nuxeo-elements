@@ -433,7 +433,9 @@ import '../nuxeo-button-styles.js';
       if (this.updatingACE) {
         params.id = ace.id;
         if (typeof ace.username === 'object') {
-          params.username = ace.username['entity-type'] === 'user' ? ace.username.id : ace.username.groupname;
+          // send the username / group name: the entity `id` is a generated UID when the external id is enabled
+          params.username =
+            ace.username['entity-type'] === 'user' ? this._username(ace.username) : this._groupname(ace.username);
         } else {
           params.username = ace.username;
         }
@@ -463,6 +465,14 @@ import '../nuxeo-button-styles.js';
 
     isUpdatingACE(ace) {
       return !!ace;
+    }
+
+    _username(user) {
+      return user.name || (user.properties && user.properties.username) || user.id;
+    }
+
+    _groupname(group) {
+      return group.groupname || (group.properties && group.properties.groupname) || group.id;
     }
 
     _selectedTimeFrameChanged() {
