@@ -274,6 +274,62 @@ suite('nuxeo-selectivity keyboard accessibility (Tab)', () => {
     });
   });
 });
+suite('nuxeo-selectivity scroll listener lifecycle (WEBUI-2411)', () => {
+  let addSpy;
+  let removeSpy;
+  let scrollParent;
+
+  const scrollCalls = (spy) => spy.getCalls().filter((c) => c.args[0] === 'scroll');
+
+  setup(() => {
+    scrollParent = document.body;
+    addSpy = sinon.spy(scrollParent, 'addEventListener');
+    removeSpy = sinon.spy(scrollParent, 'removeEventListener');
+  });
+
+  teardown(() => {
+    addSpy.restore();
+    removeSpy.restore();
+  });
+
+  test('removes the very same scroll listener it added to the scroll parent when detached', async () => {
+    const widget = await fixture(html`
+      <nuxeo-selectivity></nuxeo-selectivity>
+    `);
+    expect(widget._scrollParent).to.equal(scrollParent);
+    expect(scrollCalls(addSpy)).to.have.lengthOf(1);
+    const added = scrollCalls(addSpy)[0].args[1];
+    widget.parentNode.removeChild(widget);
+    expect(scrollCalls(removeSpy)).to.have.lengthOf(1);
+    // same function reference, otherwise removeEventListener is a no-op and the widget leaks
+    expect(scrollCalls(removeSpy)[0].args[1]).to.equal(added);
+  });
+
+  test('does not leave scroll listeners behind over repeated attach / detach cycles', () => {
+    const widget = document.createElement('nuxeo-selectivity');
+    for (let i = 0; i < 5; i++) {
+      document.body.appendChild(widget);
+      document.body.removeChild(widget);
+    }
+    const added = scrollCalls(addSpy).map((c) => c.args[1]);
+    const removed = scrollCalls(removeSpy).map((c) => c.args[1]);
+    expect(added).to.have.lengthOf(5);
+    expect(removed).to.deep.equal(added);
+  });
+
+  test('stops observing visibility and drops its references when detached', async () => {
+    const widget = await fixture(html`
+      <nuxeo-selectivity></nuxeo-selectivity>
+    `);
+    const observer = widget._visibilityObserver;
+    const disconnect = sinon.spy(observer, 'disconnect');
+    widget.parentNode.removeChild(widget);
+    expect(disconnect.calledOnce).to.be.true;
+    expect(widget._visibilityObserver).to.be.null;
+    expect(widget._scrollParent).to.be.null;
+  });
+});
+
 suite('nuxeo-selectivity', () => {
   let selectivityWidget;
   const data = ['Berlin', 'Lisbon', 'London', 'Rennes', 'Rome'];
