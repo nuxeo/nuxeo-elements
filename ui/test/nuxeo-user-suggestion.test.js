@@ -21,6 +21,8 @@ import '../widgets/nuxeo-user-suggestion.js';
 
 suite('nuxeo-user-suggestion', () => {
   test('prefixed mode intialization', async () => {
+    // REST user / group entities (e.g. a resolved document property): with the user/group external id enabled
+    // (NXP-33313) their `id` is a generated UID, while the selected value must be the username / group name
     const value = [
       {
         'entity-type': 'user',
@@ -31,7 +33,8 @@ suite('nuxeo-user-suggestion', () => {
             url: 'group/awesome',
           },
         ],
-        id: 'jdoe',
+        id: '01a230da-1637-759d-a8ae-685d80d3efb0',
+        name: 'jdoe',
         isAdministrator: false,
         isAnonymous: false,
         properties: {
@@ -63,7 +66,8 @@ suite('nuxeo-user-suggestion', () => {
         'entity-type': 'group',
         grouplabel: 'Awesome group',
         groupname: 'awesome',
-        id: 'awesome',
+        id: '01a230d9-a5d4-723f-8016-493bb450b836',
+        name: 'awesome',
         properties: {
           description: 'Group of awesome users',
           grouplabel: 'Awesome group',
@@ -84,6 +88,8 @@ suite('nuxeo-user-suggestion', () => {
     expect(items[0].textContent).to.be.equal('John Doe');
     expect(items[1].textContent).to.be.equal('Bob Jones');
     expect(items[2].textContent).to.be.equal('Awesome group');
+    // the ids that are submitted once the selection changes
+    expect(s2._selectivity.getValue()).to.deep.equal(['user:jdoe', 'user:bjones', 'group:awesome']);
   });
 });
 
@@ -130,6 +136,18 @@ suite('nuxeo-user-suggestion extras', () => {
       const item = { id: 'user1' };
       const result = el._selectionFormatter(item);
       expect(result).to.include('user1');
+    });
+
+    test('returns the username of a REST user entity without first and last name', () => {
+      const item = {
+        'entity-type': 'user',
+        id: '01a230da-1637-759d-a8ae-685d80d3efb0',
+        name: 'jdoe',
+        properties: { firstName: '', lastName: '', username: 'jdoe' },
+      };
+      const result = el._selectionFormatter(item);
+      expect(result).to.include('jdoe');
+      expect(result).to.not.include(item.id);
     });
 
     test('returns item itself when no id', () => {
@@ -240,6 +258,53 @@ suite('nuxeo-user-suggestion extras', () => {
     test('constructs group prefixed id', () => {
       el.prefixed = true;
       expect(el._idFunction({ 'entity-type': 'group', id: 'admins' })).to.equal('group:admins');
+    });
+
+    suite('REST entities whose id is a generated UID', () => {
+      const user = {
+        'entity-type': 'user',
+        id: '01a230da-1637-759d-a8ae-685d80d3efb0',
+        name: 'jdoe',
+        properties: { username: 'jdoe' },
+      };
+      const group = {
+        'entity-type': 'group',
+        id: '01a230d9-a5d4-723f-8016-493bb450b836',
+        name: 'admins',
+        groupname: 'admins',
+        properties: { groupname: 'admins' },
+      };
+
+      test('returns the username / group name when not prefixed', () => {
+        el.prefixed = false;
+        expect(el._idFunction(user)).to.equal('jdoe');
+        expect(el._idFunction(group)).to.equal('admins');
+      });
+
+      test('prefixes the username / group name when prefixed', () => {
+        el.prefixed = true;
+        expect(el._idFunction(user)).to.equal('user:jdoe');
+        expect(el._idFunction(group)).to.equal('group:admins');
+      });
+
+      test('falls back to properties.username / properties.groupname', () => {
+        el.prefixed = false;
+        expect(el._idFunction({ 'entity-type': 'user', id: user.id, properties: { username: 'jdoe' } })).to.equal(
+          'jdoe',
+        );
+        expect(el._idFunction({ 'entity-type': 'group', id: group.id, properties: { groupname: 'admins' } })).to.equal(
+          'admins',
+        );
+      });
+
+      test('keeps the id of suggestion entries', () => {
+        el.prefixed = false;
+        // UserGroup.Suggestion entries are flat (no `properties`) and their `id` is already the name
+        expect(el._idFunction({ 'entity-type': 'user', id: 'jdoe', username: 'jdoe', name: 'custom' })).to.equal(
+          'jdoe',
+        );
+        expect(el._idFunction({ 'entity-type': 'group', id: 'admins', groupname: 'admins' })).to.equal('admins');
+      });
     });
   });
 
