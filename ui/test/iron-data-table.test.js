@@ -9,7 +9,9 @@ You may obtain a copy of the License at
     http://www.apache.org/licenses/LICENSE-2.0
 */
 import { fixture, flush, html } from '@nuxeo/testing-helpers';
+import '@nuxeo/nuxeo-elements/nuxeo-page-provider.js';
 import '../nuxeo-data-table/iron-data-table.js';
+import { applyUserSort } from '../nuxeo-user-sort.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -1557,7 +1559,7 @@ suite('iron-data-table extras', () => {
   // ------------------------------------------------------------------
   suite('get settings', () => {
     test('returns column state keyed by field', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [
         { field: 'dc:title', hidden: false, order: 0, width: '200px', resized: true },
         { field: 'dc:modified', hidden: true, order: 1, width: null, resized: false },
@@ -1572,7 +1574,7 @@ suite('iron-data-table extras', () => {
     });
 
     test('falls back to col-N key when field is missing', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [{ hidden: false, order: 0, width: null }];
       el.sortOrder = null;
 
@@ -1582,7 +1584,7 @@ suite('iron-data-table extras', () => {
     });
 
     test('uses index as order when column.order is not a number', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [{ field: 'x', hidden: false, order: undefined, width: null }];
       el.sortOrder = [];
 
@@ -1591,7 +1593,7 @@ suite('iron-data-table extras', () => {
     });
 
     test('handles sortOrder as non-array', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [];
       el.sortOrder = { path: 'dc:title', direction: 'asc' };
 
@@ -1600,7 +1602,7 @@ suite('iron-data-table extras', () => {
     });
 
     test('handles null sortOrder', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [];
       el.sortOrder = null;
 
@@ -1609,7 +1611,7 @@ suite('iron-data-table extras', () => {
     });
 
     test('handles undefined sortOrder', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [];
       el.sortOrder = undefined;
 
@@ -1618,7 +1620,7 @@ suite('iron-data-table extras', () => {
     });
 
     test('persists filterValue when set (ELEMENTS-1966)', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [{ field: 'dc:title', hidden: false, order: 0, width: null, filterValue: 'hello' }];
       el.sortOrder = [];
 
@@ -1627,7 +1629,7 @@ suite('iron-data-table extras', () => {
     });
 
     test('does not persist filterValue when empty/unset (ELEMENTS-1966)', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [
         { field: 'dc:title', hidden: false, order: 0, width: null, filterValue: '' },
         { field: 'dc:modified', hidden: false, order: 1, width: null },
@@ -1640,7 +1642,7 @@ suite('iron-data-table extras', () => {
     });
 
     test('persists filterExpression when set (ELEMENTS-1966)', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [
         {
           field: 'dc:title',
@@ -1658,7 +1660,7 @@ suite('iron-data-table extras', () => {
     });
 
     test('does not persist filterExpression when unset (ELEMENTS-1966)', async () => {
-      const el = await newTable();
+      const el = await newTable({ persistQuerySettings: true });
       el.columns = [{ field: 'dc:title', hidden: false, order: 0, width: null, filterValue: 'hello' }];
       el.sortOrder = [];
 
@@ -1683,7 +1685,7 @@ suite('iron-data-table extras', () => {
       el.columns = [{ field: 'dc:title', hidden: false }];
       const setSpy = sinon.spy(el, 'set');
 
-      el.settings = { columns: { 'dc:title': { hidden: true } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: true } } };
 
       expect(setSpy).to.have.been.calledWith('columns.0.hidden', true);
       setSpy.restore();
@@ -1694,7 +1696,7 @@ suite('iron-data-table extras', () => {
       el.columns = [{ field: 'dc:title', hidden: false }];
       const setSpy = sinon.spy(el, 'set');
 
-      el.settings = { columns: { 'dc:title': { hidden: false, order: 5 } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, order: 5 } } };
 
       expect(setSpy).to.have.been.calledWith('columns.0.order', 5);
       setSpy.restore();
@@ -1705,7 +1707,10 @@ suite('iron-data-table extras', () => {
       el.columns = [{ field: 'dc:title', hidden: false }];
       const setSpy = sinon.spy(el, 'set');
 
-      el.settings = { columns: { 'dc:title': { hidden: false, width: '300px', resized: true } } };
+      el.settings = {
+        persistQuerySettings: true,
+        columns: { 'dc:title': { hidden: false, width: '300px', resized: true } },
+      };
 
       expect(setSpy).to.have.been.calledWith('columns.0.width', '300px');
       expect(setSpy).to.have.been.calledWith('columns.0.resized', true);
@@ -1717,7 +1722,7 @@ suite('iron-data-table extras', () => {
       el.columns = [{ field: 'dc:title', hidden: false }];
       const setSpy = sinon.spy(el, 'set');
 
-      el.settings = { columns: { 'dc:title': { hidden: false, width: '200px' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, width: '200px' } } };
 
       expect(setSpy).to.have.been.calledWith('columns.0.resized', true);
       setSpy.restore();
@@ -1727,7 +1732,7 @@ suite('iron-data-table extras', () => {
       const el = await newTable();
       el.columns = [];
 
-      el.settings = { sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
+      el.settings = { persistQuerySettings: true, sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
 
       expect(el.sortOrder).to.deep.equal([{ path: 'dc:title', direction: 'asc' }]);
     });
@@ -1736,7 +1741,10 @@ suite('iron-data-table extras', () => {
       const el = await newTable();
       el.columns = [];
 
-      el.settings = { columns: { sortOrder: [{ path: 'dc:modified', direction: 'desc' }] } };
+      el.settings = {
+        persistQuerySettings: true,
+        columns: { sortOrder: [{ path: 'dc:modified', direction: 'desc' }] },
+      };
 
       expect(el.sortOrder).to.deep.equal([{ path: 'dc:modified', direction: 'desc' }]);
     });
@@ -1745,7 +1753,7 @@ suite('iron-data-table extras', () => {
       const el = await newTable();
       el.columns = [];
 
-      el.settings = { sortOrder: 'invalid' };
+      el.settings = { persistQuerySettings: true, sortOrder: 'invalid' };
 
       expect(el.sortOrder).to.deep.equal([]);
     });
@@ -1761,7 +1769,7 @@ suite('iron-data-table extras', () => {
       sinon.stub(el, '_hasPageProvider').returns(true);
       sinon.stub(el, 'notifyResize');
 
-      el.settings = { sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
+      el.settings = { persistQuerySettings: true, sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
 
       expect(el.nxProvider.sort).to.deep.equal({ 'dc:title': 'asc' });
       el.notifyResize.restore();
@@ -1779,7 +1787,7 @@ suite('iron-data-table extras', () => {
       const fetchStub = sinon.stub(el, 'fetch');
       sinon.stub(el, 'notifyResize');
 
-      el.settings = { sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
+      el.settings = { persistQuerySettings: true, sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
 
       expect(fetchStub).to.have.been.called;
       fetchStub.restore();
@@ -1791,7 +1799,7 @@ suite('iron-data-table extras', () => {
       el.columns = [{ hidden: false }];
       const setSpy = sinon.spy(el, 'set');
 
-      el.settings = { columns: { 'col-0': { hidden: true } } };
+      el.settings = { persistQuerySettings: true, columns: { 'col-0': { hidden: true } } };
 
       expect(setSpy).to.have.been.calledWith('columns.0.hidden', true);
       setSpy.restore();
@@ -1805,7 +1813,7 @@ suite('iron-data-table extras', () => {
       el.columns = [{ field: 'dc:title', hidden: false }];
       const setSpy = sinon.spy(el, 'set');
 
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
 
       expect(setSpy).to.have.been.calledWith('columns.0.filterValue', 'hello');
       setSpy.restore();
@@ -1816,7 +1824,7 @@ suite('iron-data-table extras', () => {
       el.columns = [{ field: 'dc:title', hidden: false }];
       const setSpy = sinon.spy(el, 'set');
 
-      el.settings = { columns: { 'dc:title': { hidden: false } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false } } };
 
       const filterValueCalls = setSpy
         .getCalls()
@@ -1830,7 +1838,7 @@ suite('iron-data-table extras', () => {
       el.columns = [{ field: 'dc:title', hidden: false }];
       const setSpy = sinon.spy(el, 'set');
 
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: '' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: '' } } };
 
       const filterValueCalls = setSpy
         .getCalls()
@@ -1851,7 +1859,7 @@ suite('iron-data-table extras', () => {
         return origSet(path, value);
       });
 
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
 
       // While the per-column set was happening, suppression must have been true
       expect(observed.every((v) => v === true)).to.be.true;
@@ -1873,7 +1881,7 @@ suite('iron-data-table extras', () => {
       const fetchStub = sinon.stub(el, 'fetch');
       sinon.stub(el, 'notifyResize');
 
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
 
       expect(provider.params['dc:title']).to.equal('hello');
       expect(el.filters).to.have.lengthOf(1);
@@ -1898,6 +1906,7 @@ suite('iron-data-table extras', () => {
       sinon.stub(el, 'notifyResize');
 
       el.settings = {
+        persistQuerySettings: true,
         columns: { 'dc:title': { hidden: false, filterValue: 'hello', filterExpression: '%$term%' } },
       };
 
@@ -1922,6 +1931,7 @@ suite('iron-data-table extras', () => {
       sinon.stub(el, 'notifyResize');
 
       el.settings = {
+        persistQuerySettings: true,
         columns: { 'dc:title': { hidden: false, filterValue: 'hello', filterExpression: '%$term%' } },
       };
 
@@ -1944,7 +1954,7 @@ suite('iron-data-table extras', () => {
       sinon.stub(el, 'fetch');
       sinon.stub(el, 'notifyResize');
 
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
 
       expect(el.columns[0].filterExpression).to.be.undefined;
 
@@ -1965,7 +1975,7 @@ suite('iron-data-table extras', () => {
       sinon.stub(el, 'fetch');
       sinon.stub(el, 'notifyResize');
 
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'new' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'new' } } };
 
       expect(el.filters).to.have.lengthOf(1);
       expect(el.filters[0].value).to.equal('new');
@@ -1988,6 +1998,7 @@ suite('iron-data-table extras', () => {
       sinon.stub(el, 'notifyResize');
 
       el.settings = {
+        persistQuerySettings: true,
         columns: { 'dc:title': { hidden: false, filterValue: 'new', filterExpression: '%$term%' } },
       };
 
@@ -2015,6 +2026,7 @@ suite('iron-data-table extras', () => {
 
       // $1 in the search term must not be treated as a back-reference
       el.settings = {
+        persistQuerySettings: true,
         columns: { 'dc:title': { hidden: false, filterValue: '$1 test', filterExpression: '%$term%' } },
       };
 
@@ -2039,7 +2051,7 @@ suite('iron-data-table extras', () => {
       sinon.stub(el, 'fetch');
       sinon.stub(el, 'notifyResize');
 
-      el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'hello' } } };
 
       expect(provider.page).to.equal(1);
 
@@ -2060,7 +2072,7 @@ suite('iron-data-table extras', () => {
       const fetchStub = sinon.stub(el, 'fetch');
       sinon.stub(el, 'notifyResize');
 
-      el.settings = { columns: { 'dc:title': { hidden: true } } };
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: true } } };
 
       expect(fetchStub).to.not.have.been.called;
 
@@ -2082,6 +2094,7 @@ suite('iron-data-table extras', () => {
       sinon.stub(el, 'notifyResize');
 
       el.settings = {
+        persistQuerySettings: true,
         columns: { 'dc:title': { hidden: false, filterValue: 'hello' } },
         sortOrder: [{ path: 'dc:title', direction: 'asc' }],
       };
@@ -2105,7 +2118,7 @@ suite('iron-data-table extras', () => {
       const fetchStub = sinon.stub(el, 'fetch');
       sinon.stub(el, 'notifyResize');
 
-      el.settings = { sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
+      el.settings = { persistQuerySettings: true, sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
 
       expect(fetchStub).to.have.been.calledOnce;
 
@@ -2126,12 +2139,322 @@ suite('iron-data-table extras', () => {
       const fetchStub = sinon.stub(el, 'fetch');
       sinon.stub(el, 'notifyResize');
 
-      el.settings = { sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
+      el.settings = { persistQuerySettings: true, sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
 
       expect(fetchStub).to.not.have.been.called;
 
       fetchStub.restore();
       el.notifyResize.restore();
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // persistQuerySettings (ELEMENTS-2112)
+  // ------------------------------------------------------------------
+  suite('persistQuerySettings (ELEMENTS-2112)', () => {
+    const queryColumns = () => [
+      { field: 'dc:title', hidden: false, order: 0, width: null, filterValue: 'test1', filterExpression: '$term*' },
+    ];
+
+    test('is disabled by default', async () => {
+      const el = await newTable();
+      expect(el.persistQuerySettings).to.be.false;
+    });
+
+    test('omits filters and sort order from settings when disabled', async () => {
+      const el = await newTable();
+      el.columns = queryColumns();
+      el.sortOrder = [{ path: 'dc:title', direction: 'desc' }];
+
+      const s = el.settings;
+
+      expect(s.persistQuerySettings).to.be.false;
+      expect(s).to.not.have.property('sortOrder');
+      expect(s.columns['dc:title']).to.not.have.property('filterValue');
+      expect(s.columns['dc:title']).to.not.have.property('filterExpression');
+      expect(s.columns['dc:title']).to.include({ hidden: false, order: 0 });
+    });
+
+    test('includes filters and sort order in settings when enabled', async () => {
+      const el = await newTable({ persistQuerySettings: true });
+      el.columns = queryColumns();
+      el.sortOrder = [{ path: 'dc:title', direction: 'desc' }];
+
+      const s = el.settings;
+
+      expect(s.persistQuerySettings).to.be.true;
+      expect(s.sortOrder).to.deep.equal([{ path: 'dc:title', direction: 'desc' }]);
+      expect(s.columns['dc:title']).to.include({ filterValue: 'test1', filterExpression: '$term*' });
+    });
+
+    test('restores the flag from settings', async () => {
+      const el = await newTable();
+      el.columns = [];
+
+      el.settings = { columns: {}, persistQuerySettings: true };
+      expect(el.persistQuerySettings).to.be.true;
+
+      el.settings = { columns: {}, persistQuerySettings: false };
+      expect(el.persistQuerySettings).to.be.false;
+    });
+
+    test('does not restore filters or sort saved without the flag', async () => {
+      const el = await newTable();
+      el.columns = [{ field: 'dc:title', hidden: false }];
+      const setSpy = sinon.spy(el, 'set');
+
+      el.settings = {
+        columns: { 'dc:title': { hidden: false, filterValue: 'test1', filterExpression: '$term*' } },
+        sortOrder: [{ path: 'dc:title', direction: 'desc' }],
+      };
+
+      expect(setSpy).to.not.have.been.calledWith('columns.0.filterValue');
+      expect(el.sortOrder).to.deep.equal([]);
+      expect(setSpy).to.have.been.calledWith('columns.0.hidden', false);
+      setSpy.restore();
+    });
+
+    test('restores filters and sort when the saved flag is enabled', async () => {
+      const el = await newTable();
+      el.columns = [{ field: 'dc:title', hidden: false }];
+      const setSpy = sinon.spy(el, 'set');
+
+      el.settings = {
+        columns: { 'dc:title': { hidden: false, filterValue: 'test1' } },
+        sortOrder: [{ path: 'dc:title', direction: 'desc' }],
+        persistQuerySettings: true,
+      };
+
+      expect(setSpy).to.have.been.calledWith('columns.0.filterValue', 'test1');
+      expect(el.sortOrder).to.deep.equal([{ path: 'dc:title', direction: 'desc' }]);
+      setSpy.restore();
+    });
+
+    test('does not carry an opt-in over to a later payload without the flag', async () => {
+      const el = await newTable();
+      el.columns = [{ field: 'dc:title', hidden: false }];
+      el.settings = { columns: { 'dc:title': { hidden: false } }, persistQuerySettings: true };
+      const setSpy = sinon.spy(el, 'set');
+
+      el.settings = {
+        columns: { 'dc:title': { hidden: true, filterValue: 'legacy' } },
+        sortOrder: [{ path: 'dc:title', direction: 'desc' }],
+      };
+
+      expect(el.persistQuerySettings).to.be.false;
+      expect(setSpy).to.not.have.been.calledWith('columns.0.filterValue');
+      expect(el.sortOrder).to.deep.equal([]);
+      expect(setSpy).to.have.been.calledWith('columns.0.hidden', true);
+      setSpy.restore();
+    });
+
+    suite('reusing a table across payloads', () => {
+      async function filteredTable() {
+        const el = await newTable();
+        el.columns = [{ field: 'dc:title', filterBy: 'title', hidden: false, name: 'Title' }];
+        el.filters = [];
+        const provider = document.createElement('div');
+        provider.params = { ecm_parentId: 'abc' };
+        provider.sort = {};
+        provider.auto = false;
+        sinon.stub(el, '_nxProviderChanged');
+        el.nxProvider = provider;
+        sinon.stub(el, '_hasPageProvider').returns(true);
+        sinon.stub(el, 'notifyResize');
+        sinon.stub(el, 'fetch');
+        el.settings = {
+          persistQuerySettings: true,
+          columns: { 'dc:title': { hidden: false, filterValue: 'hello' } },
+          sortOrder: [{ path: 'dc:title', direction: 'desc' }],
+        };
+        expect(provider.params.title).to.equal('hello');
+        el.fetch.resetHistory();
+        return el;
+      }
+
+      const expectCleared = (el) => {
+        expect(el.columns[0].filterValue).to.equal('');
+        expect(el.filters).to.deep.equal([]);
+        expect(el.sortOrder).to.deep.equal([]);
+        expect(el._ppSort).to.deep.equal({});
+        expect(el.nxProvider.sort).to.deep.equal({});
+        expect(el.nxProvider.params).to.deep.equal({ ecm_parentId: 'abc' });
+        expect(el.fetch).to.have.been.calledOnce;
+      };
+
+      test('clears the previous filters and sort when the next payload opts out', async () => {
+        const el = await filteredTable();
+
+        el.settings = { persistQuerySettings: false, columns: { 'dc:title': { hidden: false } } };
+
+        expect(el.persistQuerySettings).to.be.false;
+        expectCleared(el);
+      });
+
+      test('clears the previous filters and sort when the next payload is legacy', async () => {
+        const el = await filteredTable();
+
+        el.settings = { columns: { 'dc:title': { hidden: false, filterValue: 'legacy' } }, sortOrder: [] };
+
+        expect(el.persistQuerySettings).to.be.false;
+        expectCleared(el);
+      });
+
+      test('goes back to the first page and clears the selection when the payload clears the query', async () => {
+        const el = await filteredTable();
+        el.paginable = true;
+        el.nxProvider.page = 4;
+        sinon.stub(el, 'clearSelection');
+
+        el.settings = { columns: { 'dc:title': { hidden: false } } };
+
+        expect(el.nxProvider.page).to.equal(1);
+        expect(el.clearSelection).to.have.been.calledOnce;
+        expect(el.fetch).to.have.been.calledOnce;
+      });
+
+      test('keeps a provider sort set by the destination while clearing the old table sort', async () => {
+        const el = await filteredTable();
+        el.nxProvider.sort = { 'ecm:pos': 'ASC' };
+
+        el.settings = { columns: { 'dc:title': { hidden: false } } };
+
+        expect(el.sortOrder).to.deep.equal([]);
+        expect(el._ppSort).to.deep.equal({});
+        expect(el.nxProvider.sort).to.deep.equal({ 'ecm:pos': 'ASC' });
+      });
+
+      test('keeps session filters and sort when an opted-out payload echoes a layout save', async () => {
+        const el = await filteredTable();
+        el.settings = { persistQuerySettings: false, columns: { 'dc:title': { hidden: false } } };
+        el.fetch.resetHistory();
+        el.set('columns.0.filterValue', 'session');
+        el.filters = [{ path: 'title', value: 'session' }];
+        el.sortOrder = [{ path: 'dc:title', direction: 'asc' }];
+        el.nxProvider.params.title = 'session';
+
+        el.settings = { persistQuerySettings: false, columns: { 'dc:title': { hidden: false, width: '120px' } } };
+
+        expect(el.columns[0].filterValue).to.equal('session');
+        expect(el.filters).to.have.lengthOf(1);
+        expect(el.sortOrder).to.deep.equal([{ path: 'dc:title', direction: 'asc' }]);
+        expect(el.nxProvider.params.title).to.equal('session');
+        expect(el.fetch).to.not.have.been.called;
+      });
+
+      test('keeps session filters when the dialog turns persistence off and the save echoes back', async () => {
+        const el = await filteredTable();
+        el.persistQuerySettings = false; // settings dialog checkbox
+
+        el.settings = { persistQuerySettings: false, columns: { 'dc:title': { hidden: false } } };
+
+        expect(el.columns[0].filterValue).to.equal('hello');
+        expect(el.nxProvider.params.title).to.equal('hello');
+      });
+
+      test('replaces the previous filters when the next payload also opts in', async () => {
+        const el = await filteredTable();
+
+        el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'other' } } };
+
+        expect(el.nxProvider.params.title).to.equal('other');
+        expect(el.filters).to.have.lengthOf(1);
+        expect(el.filters[0].value).to.equal('other');
+      });
+
+      test('does not fetch for an opted-out payload when nothing was filtered', async () => {
+        const el = await filteredTable();
+        el.settings = { columns: {} };
+        el.fetch.resetHistory();
+
+        el.settings = { columns: {} };
+
+        expect(el.fetch).to.not.have.been.called;
+      });
+    });
+
+    test('does not save empty filter values', async () => {
+      const el = await newTable({ persistQuerySettings: true });
+      el.columns = [
+        { field: 'dc:creator', hidden: false, order: 0, width: null, filterValue: [] },
+        { field: 'dc:title', hidden: false, order: 1, width: null, filterValue: '' },
+      ];
+      el.sortOrder = [];
+
+      const s = el.settings;
+
+      expect(s.columns['dc:creator']).to.not.have.property('filterValue');
+      expect(s.columns['dc:title']).to.not.have.property('filterValue');
+    });
+
+    test('does not restore an empty multi-value filter', async () => {
+      const el = await newTable();
+      el.columns = [{ field: 'dc:creator', filterBy: 'dc_creator_agg', hidden: false }];
+      el.filters = [];
+      const provider = document.createElement('div');
+      provider.params = {};
+      sinon.stub(el, '_nxProviderChanged');
+      el.nxProvider = provider;
+      sinon.stub(el, '_hasPageProvider').returns(true);
+      sinon.stub(el, 'fetch');
+      const setSpy = sinon.spy(el, 'set');
+
+      el.settings = { columns: { 'dc:creator': { hidden: false, filterValue: [] } }, persistQuerySettings: true };
+
+      expect(setSpy).to.not.have.been.calledWith('columns.0.filterValue');
+      expect(el.filters).to.deep.equal([]);
+      expect(provider.params).to.not.have.property('dc_creator_agg');
+      expect(el.fetch).to.not.have.been.called;
+      setSpy.restore();
+    });
+
+    test('keeps a cleared multi-value filter cleared across save and restore', async () => {
+      const el = await newTable({ persistQuerySettings: true });
+      el.columns = [{ field: 'dc:creator', filterBy: 'dc_creator_agg', hidden: false, filterValue: ['Administrator'] }];
+      el.filters = [{ path: 'dc_creator_agg', value: ['Administrator'] }];
+      const provider = document.createElement('div');
+      provider.params = { dc_creator_agg: ['Administrator'] };
+      provider.sort = {};
+      sinon.stub(el, '_nxProviderChanged');
+      el.nxProvider = provider;
+      sinon.stub(el, '_hasPageProvider').returns(true);
+      sinon.stub(el, 'fetch');
+
+      el._clearQueryState();
+      const saved = el.settings;
+      el.settings = saved;
+
+      expect(saved.columns['dc:creator']).to.not.have.property('filterValue');
+      expect(el.filters).to.deep.equal([]);
+      expect(provider.params).to.not.have.property('dc_creator_agg');
+    });
+  });
+
+  suite('settings dialog Reset (ELEMENTS-2112)', () => {
+    test('leaves the option, the filters and the sort untouched and does not reload', async () => {
+      const el = await newTable({ persistQuerySettings: true });
+      el.columns = [{ field: 'dc:title', filterBy: 'title', hidden: false, hiddenBack: false, filterValue: 'test1' }];
+      el.sortOrder = [{ path: 'dc:title', direction: 'desc' }];
+      const fetchSpy = sinon.spy(el, 'fetch');
+      const settings = el.querySelector('nuxeo-data-table-settings');
+
+      settings.$$('paper-button.secondary').click();
+
+      expect(el.persistQuerySettings).to.be.true;
+      expect(el.columns[0].filterValue).to.equal('test1');
+      expect(el.sortOrder).to.deep.equal([{ path: 'dc:title', direction: 'desc' }]);
+      expect(fetchSpy).to.not.have.been.called;
+    });
+
+    test('binds the settings dialog checkbox to persistQuerySettings', async () => {
+      const el = await newTable();
+      const settings = el.querySelector('nuxeo-data-table-settings');
+
+      settings._onPersistQueryChange({ target: { checked: true } });
+      expect(el.persistQuerySettings).to.be.true;
+
+      el.persistQuerySettings = false;
+      expect(settings.persistQuerySettings).to.be.false;
     });
   });
 
@@ -2161,6 +2484,720 @@ suite('iron-data-table extras', () => {
       el._fireSettingsChanged();
 
       expect(capturedDetail).to.deep.equal({});
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // resetLayout (ELEMENTS-2017)
+  // ------------------------------------------------------------------
+  suite('resetLayout', () => {
+    function column(props, declaredWidth) {
+      const col = document.createElement('div');
+      if (declaredWidth) {
+        col.setAttribute('width', declaredWidth);
+      }
+      return Object.assign(col, props);
+    }
+
+    function newProvider(props = {}) {
+      return Object.assign(
+        document.createElement('div'),
+        { sort: {}, params: {}, auto: true, page: 3, cancelAutoFetch: sinon.stub() },
+        props,
+      );
+    }
+
+    async function tableWithProvider(provider) {
+      const el = await newTable();
+      sinon.stub(el, '_nxProviderChanged');
+      el.nxProvider = provider;
+      sinon.stub(el, '_hasPageProvider').returns(true);
+      sinon.stub(el, 'fetch');
+      sinon.stub(el, 'clearSelection');
+      sinon.stub(el, 'notifyResize');
+      return el;
+    }
+
+    test('restores the order and the layout-declared width of every column, keeping their visibility', async () => {
+      const el = await newTable();
+      el.columns = [
+        column(
+          { field: 'dc:title', hidden: true, hiddenBack: false, order: 2, width: '620px', resized: true },
+          '300px',
+        ),
+        column({ field: 'dc:creator', hidden: false, hiddenBack: true, order: 0, width: '90px', resized: true }),
+        column({ field: 'dc:modified', hidden: false, hiddenBack: false, order: 1, width: null, resized: false }),
+      ];
+
+      el.resetLayout();
+
+      // Reset Columns, in the layout settings dialog, restores the visibility
+      expect(el.columns.map((c) => c.hidden)).to.deep.equal([true, false, false]);
+      expect(el.columns.map((c) => c.order)).to.deep.equal([0, 1, 2]);
+      expect(el.columns.map((c) => c.width)).to.deep.equal(['300px', null, null]);
+      expect(el.columns.map((c) => c.resized)).to.deep.equal([false, false, false]);
+    });
+
+    test('only sets the column properties that differ from the defaults', async () => {
+      const el = await newTable();
+      el.columns = [
+        column({ field: 'dc:title', hidden: false, hiddenBack: false, order: 0, width: null, filterValue: '' }),
+      ];
+      const setSpy = sinon.spy(el, 'set');
+
+      el.resetLayout();
+
+      expect(setSpy).to.have.been.calledOnceWith('columns.0.resized', false);
+    });
+
+    test('clears the column filter values with the filter events suppressed', async () => {
+      const el = await newTable();
+      el.columns = [
+        column({ field: 'dc:title', filterValue: 'invoice' }),
+        column({ field: 'dc:creator', filterValue: '' }),
+      ];
+      let suppressedWhileClearing;
+      const setStub = sinon.stub(el, 'set').callsFake((path, value) => {
+        if (path === 'columns.0.filterValue') {
+          suppressedWhileClearing = el._suppressFilterEvents;
+        }
+        setStub.wrappedMethod.call(el, path, value);
+      });
+
+      el.resetLayout();
+
+      expect(el.columns[0].filterValue).to.equal('');
+      expect(setStub).to.not.have.been.calledWith('columns.1.filterValue');
+      expect(suppressedWhileClearing).to.be.true;
+      expect(el._suppressFilterEvents).to.be.false;
+    });
+
+    test('removes the filters from the provider and fetches once from the first page', async () => {
+      const provider = newProvider({
+        params: { dc_title: 'invoice*', dc_creator: 'bob', ecm_path: '/ws' },
+        auto: false,
+        offset: 80,
+      });
+      const el = await tableWithProvider(provider);
+      el.paginable = true;
+      el.columns = [column({ field: 'dc:title', filterValue: 'invoice' }), column({ field: 'dc:creator' })];
+      el.filters = [
+        { path: 'dc_title', value: 'invoice', name: 'Title', expression: '$term*' },
+        { path: 'dc_creator', value: 'bob', name: 'Author' },
+      ];
+
+      el.resetLayout();
+
+      expect(provider.params).to.deep.equal({ ecm_path: '/ws' });
+      expect(el.filters).to.deep.equal([]);
+      expect(provider.page).to.equal(1);
+      // the offset kept from a later page would otherwise win over the first page
+      expect(provider.offset).to.equal(0);
+      expect(el.clearSelection).to.have.been.calledOnce;
+      expect(el.fetch).to.have.been.calledOnce;
+      expect(provider.cancelAutoFetch).to.not.have.been.called;
+    });
+
+    test('does not fetch when there is no filter and the table never changed the sort', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' } });
+      const el = await tableWithProvider(provider);
+      el.columns = [column({ field: 'dc:title' })];
+
+      el.resetLayout();
+
+      expect(provider.sort).to.deep.equal({ 'dc:created': 'asc' });
+      expect(provider.page).to.equal(3);
+      expect(el.clearSelection).to.not.have.been.called;
+      expect(el.fetch).to.not.have.been.called;
+    });
+
+    test('gives the provider back the sort it had before the table first sorted it', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [column({ field: 'dc:title' })];
+      el._sort({ detail: { path: 'dc:title', direction: 'desc' } });
+      expect(provider.sort).to.deep.equal({ 'dc:title': 'desc' });
+      el.fetch.resetHistory();
+      el.clearSelection.resetHistory();
+
+      el.resetLayout();
+
+      expect(el.sortOrder).to.deep.equal([]);
+      expect(el._ppSort).to.deep.equal({});
+      expect(provider.sort).to.deep.equal({ 'dc:created': 'asc' });
+      expect(el.clearSelection).to.have.been.calledOnce;
+      expect(el.fetch).to.have.been.calledOnce;
+    });
+
+    test('fetches once for an auto provider whose sort changed, cancelling the fetch it scheduled', async () => {
+      const provider = newProvider({ auto: true });
+      const el = await tableWithProvider(provider);
+      el.columns = [];
+      el.settings = { persistQuerySettings: true, sortOrder: [{ path: 'dc:title', direction: 'asc' }] };
+      expect(provider.sort).to.deep.equal({ 'dc:title': 'asc' });
+
+      el.resetLayout();
+
+      expect(provider.sort).to.deep.equal({});
+      expect(el.fetch).to.have.been.calledOnce;
+      expect(provider.cancelAutoFetch).to.have.been.calledOnce;
+      expect(provider.cancelAutoFetch).to.have.been.calledAfter(el.fetch);
+    });
+
+    test('fetches the first page once for a paginable auto provider', async () => {
+      const provider = newProvider({ auto: true, page: 3, offset: 80, params: { dc_title: 'invoice*' } });
+      const el = await tableWithProvider(provider);
+      el.paginable = true;
+      el.columns = [column({ field: 'dc:title', filterValue: 'invoice' })];
+      el.filters = [{ path: 'dc_title', value: 'invoice', name: 'Title' }];
+
+      el.resetLayout();
+
+      expect(provider.params).to.deep.equal({});
+      expect(provider.page).to.equal(1);
+      expect(provider.offset).to.equal(0);
+      expect(el.fetch).to.have.been.calledOnce;
+      expect(provider.cancelAutoFetch).to.have.been.calledAfter(el.fetch);
+    });
+
+    test('forgets the cached sort even for a provider it never sorted', async () => {
+      const first = newProvider({ auto: false });
+      const second = newProvider({ sort: { 'dc:modified': 'desc' }, auto: false });
+      const el = await tableWithProvider(first);
+      el.columns = [];
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      el.nxProvider = second;
+
+      el.resetLayout();
+
+      expect(el._ppSort).to.deep.equal({});
+      expect(second.sort).to.deep.equal({ 'dc:modified': 'desc' });
+      // the same header click as on the first provider now applies to the second one
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      expect(second.sort).to.deep.equal({ 'dc:title': 'asc' });
+    });
+
+    test('restores the sort of each provider after moving between them', async () => {
+      const first = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const second = newProvider({ sort: { 'dc:modified': 'desc' }, auto: false });
+      const el = await tableWithProvider(first);
+      el.columns = [];
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      el.nxProvider = second;
+      el._sort({ detail: { path: 'dc:creator', direction: 'asc' } });
+      el.nxProvider = first;
+      el._sort({ detail: { path: 'dc:title', direction: 'desc' } });
+
+      el.resetLayout();
+
+      expect(first.sort).to.deep.equal({ 'dc:created': 'asc' });
+    });
+
+    test('remembers the provider sort only before the first change', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' } });
+      const el = await tableWithProvider(provider);
+      el.columns = [];
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      el._sort({ detail: { path: 'dc:title', direction: 'desc' } });
+
+      el.resetLayout();
+
+      expect(provider.sort).to.deep.equal({ 'dc:created': 'asc' });
+    });
+
+    test('never restores a sort remembered for another provider', async () => {
+      const first = newProvider({ sort: { 'dc:created': 'asc' } });
+      const el = await tableWithProvider(first);
+      el.columns = [];
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      const second = newProvider({ sort: { 'dc:modified': 'desc' } });
+      el.nxProvider = second;
+
+      el.resetLayout();
+
+      expect(second.sort).to.deep.equal({ 'dc:modified': 'desc' });
+      expect(el.sortOrder).to.deep.equal([]);
+    });
+
+    test('works without a page provider', async () => {
+      const el = await newTable();
+      el.columns = [column({ field: 'dc:title', filterValue: 'invoice', hidden: true, hiddenBack: false })];
+      el.sortOrder = [{ path: 'dc:title', direction: 'asc' }];
+      const fetchSpy = sinon.spy(el, 'fetch');
+
+      el.resetLayout();
+
+      expect(el.columns[0].hidden).to.be.true;
+      expect(el.columns[0].filterValue).to.equal('');
+      expect(el.sortOrder).to.deep.equal([]);
+      expect(fetchSpy).to.not.have.been.called;
+    });
+
+    test('fires a single composed settings-changed event with source reset-layout', async () => {
+      const el = await newTable();
+      el.columns = [column({ field: 'dc:title', order: 1 }), column({ field: 'dc:creator', order: 0 })];
+      const spy = sinon.spy();
+      el.addEventListener('settings-changed', spy);
+
+      el.resetLayout();
+
+      expect(spy).to.have.been.calledOnce;
+      const event = spy.firstCall.args[0];
+      expect(event.detail).to.deep.equal({ source: 'reset-layout' });
+      expect(event.composed).to.be.true;
+      expect(event.bubbles).to.be.true;
+    });
+
+    test('keeps a hidden column hidden and fires no other settings-changed event', async () => {
+      const el = await newTable();
+      el.columns = [column({ field: 'dc:title', hidden: true, hiddenBack: false })];
+      await flush();
+      const sources = [];
+      el.addEventListener('settings-changed', (e) => sources.push(e.detail && e.detail.source));
+
+      el.resetLayout();
+
+      expect(el.columns[0].hidden).to.be.true;
+      expect(sources).to.deep.equal(['reset-layout']);
+    });
+
+    test('runs when Reset Layout is pressed in the layout settings dialog', async () => {
+      const el = await fixture(
+        html`
+          <nuxeo-data-table settings-enabled>
+            <nuxeo-data-table-column name="Title" field="dc:title"></nuxeo-data-table-column>
+          </nuxeo-data-table>
+        `,
+      );
+      await flush();
+      // the header row, with the settings dialog, is rendered in the table's light DOM
+      const settings = el.querySelector('nuxeo-data-table-settings');
+      const resetLayout = sinon.stub(el, 'resetLayout');
+
+      settings.shadowRoot.querySelector('#resetLayout').click();
+
+      expect(resetLayout).to.have.been.calledOnce;
+    });
+
+    test('does not let real columns announce the filters it clears', async () => {
+      const el = await fixture(
+        html`
+          <nuxeo-data-table>
+            <nuxeo-data-table-column name="Title" field="dc:title" filter-by="dc_title"></nuxeo-data-table-column>
+          </nuxeo-data-table>
+        `,
+      );
+      await flush();
+      const [titleColumn] = el.columns;
+      titleColumn.filterValue = 'invoice';
+      const spy = sinon.spy();
+      el.addEventListener('column-filter-changed', spy);
+
+      el.resetLayout();
+
+      expect(titleColumn.filterValue).to.equal('');
+      expect(spy).to.not.have.been.called;
+    });
+
+    test('drops a header filter still waiting for its debounce', async () => {
+      const el = await fixture(
+        html`
+          <nuxeo-data-table>
+            <nuxeo-data-table-column name="Title" field="dc:title" filter-by="dc_title"></nuxeo-data-table-column>
+          </nuxeo-data-table>
+        `,
+      );
+      await flush();
+      await sleep(50);
+      // the header row is rendered in the table's light DOM
+      const filter = el.querySelector('nuxeo-data-table-column-filter');
+      const input = filter.shadowRoot.querySelector('paper-input');
+      // a filter already cleared before: the reset itself then has no filter value to change
+      el.set('columns.0.filterValue', '');
+      await flush();
+      const discardSpy = sinon.spy(filter, 'discardPendingEdit');
+      // typed into that empty filter, not committed yet
+      input.value = 'invoice';
+      expect(filter._debouncer.isActive()).to.be.true;
+
+      el.resetLayout();
+      await sleep(300);
+
+      expect(discardSpy).to.have.been.calledOnce;
+      expect(filter._debouncer.isActive()).to.be.false;
+      expect(input.value).to.equal('');
+      expect(el.columns[0].filterValue).to.equal('');
+    });
+
+    test('leaves a sort the page set since the table last sorted', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [];
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      // e.g. the page opening another folder
+      provider.sort = { 'dc:modified': 'desc' };
+      el.fetch.resetHistory();
+
+      el.resetLayout();
+
+      expect(provider.sort).to.deep.equal({ 'dc:modified': 'desc' });
+      expect(el.sortOrder).to.deep.equal([]);
+      expect(el.fetch).to.not.have.been.called;
+    });
+
+    test('sends a single request through the real fetch of a scrolled auto provider', async () => {
+      const el = await fixture(
+        html`
+          <nuxeo-data-table>
+            <nuxeo-data-table-column name="Title" field="dc:title" filter-by="dc_title"></nuxeo-data-table-column>
+          </nuxeo-data-table>
+        `,
+      );
+      const provider = await fixture(
+        html`
+          <nuxeo-page-provider provider="reset_provider" page-size="20" auto auto-delay="10"></nuxeo-page-provider>
+        `,
+      );
+      const fetchStub = sinon.stub(provider, 'fetch').resolves({ entries: [], resultsCount: 0 });
+      el.nxProvider = provider;
+      await sleep(40);
+      // scrolling made the provider request a larger range, and a filter is applied
+      provider.pageSize = 40;
+      provider.params = { dc_title: 'invoice' };
+      el.filters = [{ path: 'dc_title', value: 'invoice', name: 'Title' }];
+      await sleep(40);
+      fetchStub.resetHistory();
+
+      el.resetLayout();
+      await sleep(40);
+
+      expect(provider.params).to.deep.equal({});
+      expect(fetchStub.callCount).to.equal(1);
+    });
+
+    test('sends a single request through the real fetch of a paginable auto provider', async () => {
+      const el = await fixture(
+        html`
+          <nuxeo-data-table paginable>
+            <nuxeo-data-table-column name="Title" field="dc:title" filter-by="dc_title"></nuxeo-data-table-column>
+          </nuxeo-data-table>
+        `,
+      );
+      const provider = await fixture(
+        html`
+          <nuxeo-page-provider provider="reset_provider" page-size="20" auto auto-delay="10"></nuxeo-page-provider>
+        `,
+      );
+      const fetchStub = sinon.stub(provider, 'fetch').resolves({ entries: [], resultsCount: 0 });
+      el.nxProvider = provider;
+      await sleep(40);
+      // on a later page, with a filter applied
+      provider.page = 3;
+      provider.offset = 40;
+      provider.params = { dc_title: 'invoice' };
+      el.filters = [{ path: 'dc_title', value: 'invoice', name: 'Title' }];
+      await sleep(40);
+      fetchStub.resetHistory();
+
+      el.resetLayout();
+      await sleep(60);
+
+      expect(fetchStub.callCount).to.equal(1);
+      expect(provider.offset).to.equal(0);
+      // the table moved on to the next page once the first one was loaded, without fetching it
+      expect(provider.page).to.equal(2);
+    });
+
+    test('gives a provider back its default sort after another provider was sorted meanwhile', async () => {
+      const first = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const second = newProvider({ sort: { 'dc:modified': 'desc' }, auto: false });
+      const el = await tableWithProvider(first);
+      el.columns = [];
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      el.nxProvider = second;
+      el._sort({ detail: { path: 'dc:title', direction: 'desc' } });
+      // back to the first provider, reset without sorting it again
+      el.nxProvider = first;
+
+      el.resetLayout();
+
+      expect(first.sort).to.deep.equal({ 'dc:created': 'asc' });
+    });
+
+    test('gives back the sort the page set before the table sorted again, not an older one', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [];
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      // e.g. the page opening another folder, then a header click in the table
+      provider.sort = { 'dc:modified': 'desc' };
+      el._sort({ detail: { path: 'dc:title', direction: 'desc' } });
+
+      el.resetLayout();
+
+      expect(provider.sort).to.deep.equal({ 'dc:modified': 'desc' });
+    });
+
+    test('leaves an equal sort the page set since, as it is not the one the table applied', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [];
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      // set as a new object by the page, not chosen by the user
+      const setByThePage = { 'dc:title': 'asc' };
+      provider.sort = setByThePage;
+
+      el.resetLayout();
+
+      expect(provider.sort).to.equal(setByThePage);
+    });
+
+    test('also gives back the default after a sort chosen with the sort selector of another view', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [];
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      // the "Sort by" selector of the grid view goes through applyUserSort too
+      applyUserSort(provider, { 'dc:coverage': 'asc' });
+      el.fetch.resetHistory();
+
+      el.resetLayout();
+
+      expect(provider.sort).to.deep.equal({ 'dc:created': 'asc' });
+      expect(el.fetch.callCount).to.equal(1);
+    });
+
+    test('keeps the automatic fetch of a sort changed while the reset of a paginable table was loading', async () => {
+      const el = await fixture(
+        html`
+          <nuxeo-data-table paginable>
+            <nuxeo-data-table-column name="Title" field="dc:title" filter-by="dc_title"></nuxeo-data-table-column>
+          </nuxeo-data-table>
+        `,
+      );
+      const provider = await fixture(
+        html`
+          <nuxeo-page-provider provider="reset_provider" page-size="20" auto auto-delay="10"></nuxeo-page-provider>
+        `,
+      );
+      let finishReset;
+      const fetchStub = sinon.stub(provider, 'fetch').resolves({ entries: [], resultsCount: 0 });
+      el.nxProvider = provider;
+      await sleep(40);
+      provider.params = { dc_title: 'invoice' };
+      el.filters = [{ path: 'dc_title', value: 'invoice', name: 'Title' }];
+      await sleep(40);
+      fetchStub.resetHistory();
+      fetchStub.onFirstCall().returns(
+        new Promise((resolve) => {
+          finishReset = resolve;
+        }),
+      );
+
+      el.resetLayout();
+      // while the reset request is loading, a new sort is applied and schedules its own automatic fetch
+      provider.sort = { 'dc:modified': 'desc' };
+      finishReset({ entries: [], resultsCount: 0 });
+      await sleep(60);
+
+      expect(fetchStub.callCount).to.equal(2);
+    });
+
+    test('keeps a page default sort through the settings it saves and their restore after a reload', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [];
+      el.persistQuerySettings = true;
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+
+      el.resetLayout();
+      const saved = JSON.parse(JSON.stringify(el.settings));
+
+      expect(provider.sort).to.deep.equal({ 'dc:created': 'asc' });
+      expect(saved.sortOrder).to.deep.equal([]);
+      // after a reload, the page gives its default sort to a new provider, then the saved settings are restored
+      const reloaded = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const restored = await tableWithProvider(reloaded);
+      restored.columns = [];
+      restored.settings = saved;
+      expect(reloaded.sort).to.deep.equal({ 'dc:created': 'asc' });
+      expect(restored.sortOrder).to.deep.equal([]);
+    });
+
+    test('gives a table sorted since its saved reset settings the page default sort back when they are restored', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [];
+      el.persistQuerySettings = true;
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+      el.resetLayout();
+      const saved = JSON.parse(JSON.stringify(el.settings));
+      el._sort({ detail: { path: 'dc:creator', direction: 'desc' } });
+      expect(provider.sort).to.deep.equal({ 'dc:creator': 'desc' });
+
+      el.settings = saved;
+
+      expect(el.sortOrder).to.deep.equal([]);
+      expect(el._ppSort).to.deep.equal({});
+      expect(provider.sort).to.deep.equal({ 'dc:created': 'asc' });
+    });
+
+    test('gives the page default sort back when the last column sort is cleared, also after a reload', async () => {
+      const provider = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [];
+      el.persistQuerySettings = true;
+      el._sort({ detail: { path: 'dc:title', direction: 'asc' } });
+
+      el._sort({ detail: { path: 'dc:title', direction: null } });
+
+      expect(provider.sort).to.deep.equal({ 'dc:created': 'asc' });
+      const saved = JSON.parse(JSON.stringify(el.settings));
+      expect(saved.sortOrder).to.deep.equal([]);
+      const reloaded = newProvider({ sort: { 'dc:created': 'asc' }, auto: false });
+      const restored = await tableWithProvider(reloaded);
+      restored.columns = [];
+      restored.settings = saved;
+      expect(reloaded.sort).to.deep.equal({ 'dc:created': 'asc' });
+    });
+
+    test('clears a filter that restored settings list a column without, keeping other params and filters', async () => {
+      const provider = newProvider({
+        params: { dc_title: 'invoice*', dc_creator: 'bob', ecm_fulltext: 'searched' },
+        auto: false,
+        page: 3,
+        offset: 40,
+      });
+      const el = await tableWithProvider(provider);
+      el.paginable = true;
+      el.columns = [
+        column({ field: 'dc:title', filterBy: 'dc_title', filterValue: 'invoice' }),
+        column({ field: 'dc:creator', filterBy: 'dc_creator', filterValue: 'bob' }),
+      ];
+      el.filters = [
+        { path: 'dc_title', value: 'invoice', name: 'Title', expression: '$term*' },
+        { path: 'dc_creator', value: 'bob', name: 'Author' },
+      ];
+
+      // e.g. the settings Reset Layout saved in another browser, applied after an older local copy with a filter
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, order: 0 } } };
+
+      expect(el.columns.map((c) => c.filterValue)).to.deep.equal(['', 'bob']);
+      expect(provider.params).to.deep.equal({ dc_creator: 'bob', ecm_fulltext: 'searched' });
+      expect(el.filters.map((f) => f.path)).to.deep.equal(['dc_creator']);
+      // fetched again from the first row: the offset of the later page would otherwise win over the first page
+      expect(provider.page).to.equal(1);
+      expect(provider.offset).to.equal(0);
+      expect(el.fetch.callCount).to.equal(1);
+      // rows selected among the filtered results do not stay selected among the others
+      expect(el.clearSelection.callCount).to.equal(1);
+      expect(el.clearSelection.calledBefore(el.fetch)).to.be.true;
+    });
+
+    test('restores filters with a single request for a paginable auto provider', async () => {
+      const provider = newProvider({ params: {}, auto: true, page: 3, offset: 40 });
+      const el = await tableWithProvider(provider);
+      el.paginable = true;
+      el.columns = [column({ field: 'dc:title', filterBy: 'dc_title' })];
+      el.filters = [];
+
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'invoice' } } };
+
+      expect(provider.params).to.deep.equal({ dc_title: 'invoice' });
+      expect(provider.page).to.equal(1);
+      expect(provider.offset).to.equal(0);
+      expect(el.fetch.callCount).to.equal(1);
+      // the automatic fetch the page change scheduled would repeat the request
+      expect(provider.cancelAutoFetch).to.have.been.calledAfter(el.fetch);
+    });
+
+    test('keeps the page when restored settings only change the sort', async () => {
+      const provider = newProvider({ sort: {}, auto: false, page: 3, offset: 40 });
+      const el = await tableWithProvider(provider);
+      el.paginable = true;
+      el.columns = [column({ field: 'dc:title' })];
+
+      el.settings = {
+        persistQuerySettings: true,
+        columns: { 'dc:title': { hidden: false } },
+        sortOrder: [{ path: 'dc:title', direction: 'asc' }],
+      };
+
+      expect(provider.sort).to.deep.equal({ 'dc:title': 'asc' });
+      expect(provider.page).to.equal(3);
+      expect(provider.offset).to.equal(40);
+      expect(el.fetch.callCount).to.equal(1);
+    });
+
+    test('leaves the params alone for a column restored without a filter the table never set', async () => {
+      const provider = newProvider({ params: { dc_title: 'from the search form' }, auto: true });
+      const el = await tableWithProvider(provider);
+      el.columns = [column({ field: 'dc:title', filterBy: 'dc_title', filterValue: 'typed' })];
+      el.filters = [];
+
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false } } };
+
+      expect(el.columns[0].filterValue).to.equal('');
+      expect(provider.params).to.deep.equal({ dc_title: 'from the search form' });
+      expect(el.fetch.callCount).to.equal(0);
+      expect(el.clearSelection.callCount).to.equal(0);
+    });
+
+    test('keeps the selection when settings are applied again with the same filters', async () => {
+      const provider = newProvider({ params: { dc_title: 'invoice' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [column({ field: 'dc:title', filterBy: 'dc_title', filterValue: 'invoice' })];
+      el.filters = [{ path: 'dc_title', value: 'invoice', name: 'Title' }];
+
+      // e.g. the saved settings applied again once a save completes
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'invoice' } } };
+
+      expect(el.clearSelection.callCount).to.equal(0);
+      expect(provider.params).to.deep.equal({ dc_title: 'invoice' });
+    });
+
+    test('keeps the selection when settings are applied again with the same values of a multiple-value filter', async () => {
+      const provider = newProvider({ params: { dc_creator: ['bob', 'alice'] }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [column({ field: 'dc:creator', filterBy: 'dc_creator', filterValue: ['bob', 'alice'] })];
+      el.filters = [{ path: 'dc_creator', value: ['bob', 'alice'], name: 'Author' }];
+
+      // as read back from the stored settings: equal values in a new array
+      el.settings = JSON.parse(
+        JSON.stringify({
+          persistQuerySettings: true,
+          columns: { 'dc:creator': { hidden: false, filterValue: ['bob', 'alice'] } },
+        }),
+      );
+
+      expect(el.clearSelection.callCount).to.equal(0);
+      expect(provider.params).to.deep.equal({ dc_creator: ['bob', 'alice'] });
+    });
+
+    test('clears the selection when restored settings change the value of a filter', async () => {
+      const provider = newProvider({ params: { dc_title: 'invoice' }, auto: false });
+      const el = await tableWithProvider(provider);
+      el.columns = [column({ field: 'dc:title', filterBy: 'dc_title', filterValue: 'invoice' })];
+      el.filters = [{ path: 'dc_title', value: 'invoice', name: 'Title' }];
+
+      el.settings = { persistQuerySettings: true, columns: { 'dc:title': { hidden: false, filterValue: 'report' } } };
+
+      expect(provider.params).to.deep.equal({ dc_title: 'report' });
+      expect(el.clearSelection.callCount).to.equal(1);
+      expect(el.clearSelection.calledBefore(el.fetch)).to.be.true;
+    });
+
+    test('_providerRequest changes with what an automatic fetch would request, not with the page', async () => {
+      const el = await newTable();
+      const provider = newProvider({ provider: 'pp', params: { a: 1 }, sort: { 'dc:title': 'asc' } });
+      const request = el._providerRequest(provider);
+
+      provider.page = 7;
+      provider.pageSize = 40;
+      expect(el._providerRequest(provider)).to.equal(request);
+
+      provider.query = 'SELECT * FROM Document';
+      expect(el._providerRequest(provider)).to.not.equal(request);
     });
   });
 
