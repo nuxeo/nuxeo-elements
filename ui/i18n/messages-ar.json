@@ -412,6 +412,7 @@
   "tableSettings.columnSettings.done": "تم",
   "tableSettings.columnSettings.reset": "إعادة الضبط",
   "tags.addedToDocument": "تم إضافة العلامة {0} إلى المستند.",
+  "tags.multipleAddedToDocument": "تم إضافة العلامة {0} إلى المستند.",
   "tags.removedFromDocument": "تم إزالة العلامة {0} من المستند.",
   "today": "اليوم",
   "tree.loadMore": "...",
