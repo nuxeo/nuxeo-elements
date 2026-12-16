@@ -412,6 +412,7 @@
   "tableSettings.columnSettings.done": "Hecho",
   "tableSettings.columnSettings.reset": "Reiniciar",
   "tags.addedToDocument": "La etiqueta {0} se ha agregado al documento",
+  "tags.multipleAddedToDocument": "Las etiquetas {0} han sido añadidas al documento.",
   "tags.removedFromDocument": "La etiqueta {0} se ha eliminado del documento",
   "today": "Hoy",
   "tree.loadMore": "...",
