@@ -490,4 +490,54 @@ suite('nuxeo-lock-toggle-button extras', () => {
       notifySpy.restore();
     });
   });
+
+  suite('_canUnlock', () => {
+    // with the user/group external id enabled (NXP-33313) the user `id` is a generated UID, `lockOwner` the username
+    const uid = '01a230da-1637-759d-a8ae-685d80d3efb0';
+    const lockedBy = (lockOwner, permissions) => {
+      return { lockOwner, lockCreated: '2024-01-01T00:00:00Z', contextParameters: { permissions } };
+    };
+
+    teardown(() => {
+      if (el.$.nxcon.connect.restore) {
+        el.$.nxcon.connect.restore();
+      }
+    });
+
+    const canUnlock = (user, doc) => {
+      sinon.stub(el.$.nxcon, 'connect').resolves(user);
+      el.document = doc;
+      return el._canUnlock();
+    };
+
+    test('allows a non-admin lock owner whose id is a generated UID', async () => {
+      const user = { id: uid, name: 'jdoe', properties: { username: 'jdoe' }, isAdministrator: false };
+      expect(await canUnlock(user, lockedBy('jdoe', ['Write']))).to.be.true;
+    });
+
+    test('falls back to properties.username when the user has no name', async () => {
+      const user = { id: uid, properties: { username: 'jdoe' }, isAdministrator: false };
+      expect(await canUnlock(user, lockedBy('jdoe', ['Write']))).to.be.true;
+    });
+
+    test('keeps matching on id when the id is the username', async () => {
+      const user = { id: 'jdoe', isAdministrator: false };
+      expect(await canUnlock(user, lockedBy('jdoe', ['Write']))).to.be.true;
+    });
+
+    test('denies a non-admin user who is not the lock owner', async () => {
+      const user = { id: uid, name: 'bob', properties: { username: 'bob' }, isAdministrator: false };
+      expect(await canUnlock(user, lockedBy('jdoe', ['Write']))).to.be.false;
+    });
+
+    test('denies the lock owner without Write permission', async () => {
+      const user = { id: uid, name: 'jdoe', properties: { username: 'jdoe' }, isAdministrator: false };
+      expect(await canUnlock(user, lockedBy('jdoe', ['Read']))).to.be.false;
+    });
+
+    test('allows an administrator who is not the lock owner', async () => {
+      const user = { id: uid, name: 'Administrator', properties: { username: 'Administrator' }, isAdministrator: true };
+      expect(await canUnlock(user, lockedBy('jdoe', ['Read']))).to.be.true;
+    });
+  });
 });

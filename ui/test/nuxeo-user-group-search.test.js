@@ -141,6 +141,24 @@ suite('nuxeo-user-group-search', () => {
       });
       el._manageUser({ model: { item: { id: 'jdoe' } } });
     });
+
+    test('dispatches the username of a user whose id is a generated UID', (done) => {
+      // user/group external id enabled (NXP-33313)
+      el.addEventListener('manageUser', (evt) => {
+        expect(evt.detail.user).to.equal('jdoe');
+        done();
+      });
+      el._manageUser({
+        model: {
+          item: {
+            'entity-type': 'user',
+            id: '01a230da-1637-759d-a8ae-685d80d3efb0',
+            name: 'jdoe',
+            properties: { username: 'jdoe' },
+          },
+        },
+      });
+    });
   });
 
   suite('_manageGroup', () => {
@@ -152,12 +170,31 @@ suite('nuxeo-user-group-search', () => {
       el._manageGroup({ model: { item: { groupname: 'admins' } } });
     });
 
-    test('prefers group id over groupname', (done) => {
+    test('prefers the group name over a generated UID id', (done) => {
+      // user/group external id enabled (NXP-33313)
       el.addEventListener('manageGroup', (evt) => {
-        expect(evt.detail.group).to.equal('admins-uuid');
+        expect(evt.detail.group).to.equal('admins');
         done();
       });
-      el._manageGroup({ model: { item: { id: 'admins-uuid', groupname: 'admins' } } });
+      el._manageGroup({
+        model: {
+          item: {
+            'entity-type': 'group',
+            id: '01a230d9-a5d4-73ab-9ca0-217bee55cf37',
+            name: 'admins',
+            groupname: 'admins',
+            properties: { groupname: 'admins' },
+          },
+        },
+      });
+    });
+
+    test('falls back to the group id', (done) => {
+      el.addEventListener('manageGroup', (evt) => {
+        expect(evt.detail.group).to.equal('admins');
+        done();
+      });
+      el._manageGroup({ model: { item: { id: 'admins', properties: {} } } });
     });
   });
 

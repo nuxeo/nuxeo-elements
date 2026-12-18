@@ -262,14 +262,30 @@ import './nuxeo-resource.js';
           if (typeof value === 'string') {
             params[key] = value;
           } else if (Array.isArray(value)) {
-            params[key] = JSON.stringify(value.map((item) => (item['entity-type'] ? item.uid || item.id : item)));
+            params[key] = JSON.stringify(value.map((item) => (item['entity-type'] ? this._entityParam(item) : item)));
           } else {
-            params[key] = value['entity-type'] ? value.uid || value.id : JSON.stringify(value);
+            params[key] = value['entity-type'] ? this._entityParam(value) : JSON.stringify(value);
           }
         }
       });
 
       return params;
+    }
+
+    /**
+     * Returns the value to send for an entity used as a parameter. A REST user / group entity is sent by its
+     * username / group name, because its `id` is a generated UID when the user/group external id is enabled
+     * (NXP-33313). Other objects (e.g. suggestion entries, whose `id` is the name) keep using `uid` / `id`.
+     */
+    _entityParam(entity) {
+      const { properties } = entity;
+      if (properties && entity['entity-type'] === 'user') {
+        return entity.name || properties.username || entity.uid || entity.id;
+      }
+      if (properties && entity['entity-type'] === 'group') {
+        return entity.groupname || properties.groupname || entity.uid || entity.id;
+      }
+      return entity.uid || entity.id;
     }
 
     _autoFetch() {

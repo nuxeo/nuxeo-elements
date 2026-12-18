@@ -285,6 +285,40 @@ suite('nuxeo-page-provider', () => {
       expect(transformedParams.namedParameters.document).to.be.equal('a-meaningless-uid');
     });
 
+    test('Should send the username / group name of REST user and group entities whose id is a generated UID', async () => {
+      // user/group external id enabled (NXP-33313): `id` is a generated UID, `name` the username / group name
+      const user = {
+        'entity-type': 'user',
+        id: '01a230da-1637-759d-a8ae-685d80d3efb0',
+        name: 'jdoe',
+        properties: { username: 'jdoe' },
+      };
+      const group = {
+        'entity-type': 'group',
+        id: '01a230d9-a5d4-723f-8016-493bb450b836',
+        name: 'members',
+        groupname: 'members',
+        properties: { groupname: 'members' },
+      };
+      const params = {
+        dc_creator: [user, { 'entity-type': 'user', id: user.id, properties: { username: 'bob' } }, 'alice'],
+        user,
+        group,
+        groupWithoutName: { 'entity-type': 'group', id: group.id, properties: { groupname: 'members' } },
+        suggestion: { 'entity-type': 'user', id: 'jdoe', username: 'jdoe', prefixed_id: 'user:jdoe' },
+      };
+      const provider = await fixture(html`
+        <nuxeo-page-provider id="nx-pp" params="${JSON.stringify(params)}"></nuxeo-page-provider>
+      `);
+
+      const { namedParameters } = provider._params;
+      expect(namedParameters.dc_creator).to.equal('["jdoe","bob","alice"]');
+      expect(namedParameters.user).to.equal('jdoe');
+      expect(namedParameters.group).to.equal('members');
+      expect(namedParameters.groupWithoutName).to.equal('members');
+      expect(namedParameters.suggestion).to.equal('jdoe');
+    });
+
     test('Should pass queryParams from params object through', async () => {
       const provider = await fixture(html`
         <nuxeo-page-provider id="nx-pp" params='{"queryParams": ["one", "two"]}'></nuxeo-page-provider>
