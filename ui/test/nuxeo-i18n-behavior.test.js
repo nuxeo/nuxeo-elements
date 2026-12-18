@@ -97,6 +97,80 @@ suite('Nuxeo.I18nBehavior', () => {
       document.dispatchEvent(new Event('i18n-locale-loaded'));
       expect(host.i18n('greet')).to.equal('XX:greet');
     });
+
+    suite('document listener lifecycle (WEBUI-2411)', () => {
+      const countCalls = (spy) => spy.getCalls().filter((c) => c.args[0] === 'i18n-locale-loaded').length;
+      let addSpy;
+      let removeSpy;
+
+      setup(() => {
+        addSpy = sinon.spy(document, 'addEventListener');
+        removeSpy = sinon.spy(document, 'removeEventListener');
+      });
+
+      teardown(() => {
+        addSpy.restore();
+        removeSpy.restore();
+      });
+
+      test('an element that is created but never attached registers no document listener', () => {
+        document.createElement('nuxeo-i18n-behavior-host');
+        expect(countCalls(addSpy)).to.equal(0);
+      });
+
+      test('registers once on attach and removes the same listener on detach', async () => {
+        const host = await fixture(html`
+          <nuxeo-i18n-behavior-host></nuxeo-i18n-behavior-host>
+        `);
+        expect(countCalls(addSpy)).to.equal(1);
+        const added = addSpy.getCalls().find((c) => c.args[0] === 'i18n-locale-loaded').args[1];
+        host.parentNode.removeChild(host);
+        expect(countCalls(removeSpy)).to.equal(1);
+        expect(removeSpy.getCalls().find((c) => c.args[0] === 'i18n-locale-loaded').args[1]).to.equal(added);
+      });
+
+      test('does not accumulate listeners over repeated attach / detach cycles', async () => {
+        const host = document.createElement('nuxeo-i18n-behavior-host');
+        for (let i = 0; i < 10; i++) {
+          document.body.appendChild(host);
+          document.body.removeChild(host);
+        }
+        expect(countCalls(addSpy)).to.equal(10);
+        expect(countCalls(removeSpy)).to.equal(10);
+      });
+
+      test('a detached element no longer reacts to the i18n-locale-loaded event', async () => {
+        const host = await fixture(html`
+          <nuxeo-i18n-behavior-host></nuxeo-i18n-behavior-host>
+        `);
+        const initial = host.i18n;
+        host.parentNode.removeChild(host);
+        window.nuxeo.I18n.translate = (key) => `XX:${key}`;
+        document.dispatchEvent(new Event('i18n-locale-loaded'));
+        // observe the effect rather than a spy: created() already bound the original refreshI18n into the listener,
+        // so a spy installed afterwards would be bypassed even by a leaked listener
+        expect(host.i18n).to.equal(initial);
+        expect(host.i18n).to.not.equal(window.nuxeo.I18n.translate);
+      });
+
+      test('a re-attached element picks up a locale change that happened while it was detached', async () => {
+        const host = await fixture(html`
+          <nuxeo-i18n-behavior-host></nuxeo-i18n-behavior-host>
+        `);
+        const parent = host.parentNode;
+        parent.removeChild(host);
+        const newTranslate = (key) => `FR:${key}`;
+        window.nuxeo.I18n.translate = newTranslate;
+        document.dispatchEvent(new Event('i18n-locale-loaded'));
+        parent.appendChild(host);
+        expect(host.i18n).to.equal(newTranslate);
+        // ...and it follows later changes again
+        const later = (key) => `DE:${key}`;
+        window.nuxeo.I18n.translate = later;
+        document.dispatchEvent(new Event('i18n-locale-loaded'));
+        expect(host.i18n).to.equal(later);
+      });
+    });
   });
 
   suite('setI18n', () => {

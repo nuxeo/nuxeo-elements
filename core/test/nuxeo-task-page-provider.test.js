@@ -216,6 +216,41 @@ suite('nuxeo-task-page-provider', () => {
         expect(request.queryParams.document).to.be.equal('a-meaningless-uid');
       });
 
+      test('Should send the username / group name of REST user and group entities whose id is a generated UID', async () => {
+        // user/group external id enabled (NXP-33313): `id` is a generated UID, `name` the username / group name
+        const user = {
+          'entity-type': 'user',
+          id: '01a230da-1637-759d-a8ae-685d80d3efb0',
+          name: 'jdoe',
+          properties: { username: 'jdoe' },
+        };
+        const group = {
+          'entity-type': 'group',
+          id: '01a230d9-a5d4-723f-8016-493bb450b836',
+          name: 'members',
+          groupname: 'members',
+          properties: { groupname: 'members' },
+        };
+        const params = {
+          user,
+          userWithoutName: { 'entity-type': 'user', id: user.id, properties: { username: 'jdoe' } },
+          group,
+          groupWithoutName: { 'entity-type': 'group', id: group.id, properties: { groupname: 'members' } },
+          actors: [user, group, 'user:bob'],
+        };
+        const pageProvider = await fixture(html`
+          <nuxeo-task-page-provider params="${JSON.stringify(params)}"></nuxeo-task-page-provider>
+        `);
+        await pageProvider.fetch();
+
+        const request = server.getLastRequest('get', '/api/v1/task');
+        expect(request.queryParams.user).to.equal('jdoe');
+        expect(request.queryParams.userWithoutName).to.equal('jdoe');
+        expect(request.queryParams.group).to.equal('members');
+        expect(request.queryParams.groupWithoutName).to.equal('members');
+        expect(request.queryParams.actors).to.equal('["jdoe","members","user:bob"]');
+      });
+
       test('initialises headers when null', async () => {
         const pageProvider = await fixture(html`
           <nuxeo-task-page-provider></nuxeo-task-page-provider>

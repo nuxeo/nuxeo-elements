@@ -7358,6 +7358,10 @@ typedArrayTags[weakMapTag] = false;
               @apply --nuxeo-label;
           }
 
+          :host([invalid]) .label {
+              color: var(--paper-input-container-invalid-color, #de350b);
+          }
+
           .label[required]::after {
               display: inline-block;
               content: '*';
@@ -7385,6 +7389,12 @@ typedArrayTags[weakMapTag] = false;
           #input:focus .underline {
             height: 2px;
             background-color: var(--nuxeo-primary-color, #0066ff);
+          }
+
+          :host([invalid]) .underline,
+          :host([invalid]) #input.open .underline,
+          :host([invalid]) #input:focus .underline {
+            background-color: var(--paper-input-container-invalid-color, #de350b);
           }
         </style>
 
@@ -7539,7 +7549,11 @@ typedArrayTags[weakMapTag] = false;
 
       // listen to scroll events in parent node to update selectivity dropdown position
       this._scrollParent = this._getScrollParent();
-      this._scrollParent.addEventListener('scroll', this._updateDropdownPosition.bind(this));
+      // Keep ONE bound handler: removeEventListener needs the same function reference that was added,
+      // otherwise the listener stays on the (long-lived) scroll parent and keeps this detached widget -
+      // and through __dataHost the whole view it lived in - in memory.
+      this._boundUpdateDropdownPosition = this._updateDropdownPosition.bind(this);
+      this._scrollParent.addEventListener('scroll', this._boundUpdateDropdownPosition);
 
       // use IntersectionObserver to close the dropdown if selectivity is not visible in the viewport
       this._visibilityObserver = new IntersectionObserver((entries) => {
@@ -7568,8 +7582,11 @@ typedArrayTags[weakMapTag] = false;
       this._updateSelectionHandler = null;
       this._selectivity.destroy();
       this._selectivity = null;
-      this._visibilityObserver.unobserve(this);
-      this._scrollParent.removeEventListener('scroll', this._updateDropdownPosition.bind(this));
+      this._visibilityObserver.disconnect();
+      this._visibilityObserver = null;
+      this._scrollParent.removeEventListener('scroll', this._boundUpdateDropdownPosition);
+      this._boundUpdateDropdownPosition = null;
+      this._scrollParent = null;
       super.disconnectedCallback();
     }
 

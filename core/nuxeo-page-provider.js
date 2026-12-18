@@ -439,9 +439,9 @@ import config from './config.js';
           Object.entries(otherParams).forEach(([key, value]) => {
             if (value != null) {
               if (Array.isArray(value)) {
-                value = JSON.stringify(value.map((item) => (item['entity-type'] ? item.uid || item.id : item)));
+                value = JSON.stringify(value.map((item) => (item['entity-type'] ? this._entityParam(item) : item)));
               } else if (typeof value !== 'string') {
-                value = value['entity-type'] ? value.uid || value.id : JSON.stringify(value);
+                value = value['entity-type'] ? this._entityParam(value) : JSON.stringify(value);
               }
               namedParams[key] = value;
             }
@@ -461,6 +461,22 @@ import config from './config.js';
         params.quickFilters = retainedFilters.join(',');
       }
       return params;
+    }
+
+    /**
+     * Returns the value to send for an entity used as a parameter. A REST user / group entity is sent by its
+     * username / group name, because its `id` is a generated UID when the user/group external id is enabled
+     * (NXP-33313). Other objects (e.g. suggestion entries, whose `id` is the name) keep using `uid` / `id`.
+     */
+    _entityParam(entity) {
+      const { properties } = entity;
+      if (properties && entity['entity-type'] === 'user') {
+        return entity.name || properties.username || entity.uid || entity.id;
+      }
+      if (properties && entity['entity-type'] === 'group') {
+        return entity.groupname || properties.groupname || entity.uid || entity.id;
+      }
+      return entity.uid || entity.id;
     }
 
     get _sortKeys() {

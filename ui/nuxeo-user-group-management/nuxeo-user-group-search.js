@@ -365,12 +365,14 @@ import '../nuxeo-sort-styles.js';
       }
     }
 
+    // Emit the username / group name rather than the entity `id`, which is a generated UID when the user/group
+    // external id is enabled: listeners use it in URLs and as the group name (permissions, administrators guard).
     _manageUser(e) {
       this.dispatchEvent(
         new CustomEvent('manageUser', {
           composed: true,
           bubbles: true,
-          detail: { user: e.model.item.id },
+          detail: { user: this._userIdentifier(e.model.item) },
         }),
       );
     }
@@ -380,7 +382,7 @@ import '../nuxeo-sort-styles.js';
         new CustomEvent('manageGroup', {
           composed: true,
           bubbles: true,
-          detail: { group: e.model.item.id || e.model.item.groupname },
+          detail: { group: this._groupIdentifier(e.model.item) },
         }),
       );
     }

@@ -243,10 +243,18 @@ import '../nuxeo-button-styles.js';
         return (
           (currentUser.isAdministrator || this.document.contextParameters.permissions.includes('Everything')
             ? true
-            : currentUser.id === this.document.lockOwner &&
+            : this._username(currentUser) === this.document.lockOwner &&
               this.document.contextParameters.permissions.includes('Write')) && !document.isVersion
         );
       });
+    }
+
+    /**
+     * Returns the username of a user entity. `lockOwner` holds the username, while the entity `id` is a generated
+     * UID when the user/group external id is enabled (NXP-33313).
+     */
+    _username(user) {
+      return user && (user.name || (user.properties && user.properties.username) || user.id);
     }
   }
 

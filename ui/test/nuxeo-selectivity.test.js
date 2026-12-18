@@ -274,6 +274,62 @@ suite('nuxeo-selectivity keyboard accessibility (Tab)', () => {
     });
   });
 });
+suite('nuxeo-selectivity scroll listener lifecycle (WEBUI-2411)', () => {
+  let addSpy;
+  let removeSpy;
+  let scrollParent;
+
+  const scrollCalls = (spy) => spy.getCalls().filter((c) => c.args[0] === 'scroll');
+
+  setup(() => {
+    scrollParent = document.body;
+    addSpy = sinon.spy(scrollParent, 'addEventListener');
+    removeSpy = sinon.spy(scrollParent, 'removeEventListener');
+  });
+
+  teardown(() => {
+    addSpy.restore();
+    removeSpy.restore();
+  });
+
+  test('removes the very same scroll listener it added to the scroll parent when detached', async () => {
+    const widget = await fixture(html`
+      <nuxeo-selectivity></nuxeo-selectivity>
+    `);
+    expect(widget._scrollParent).to.equal(scrollParent);
+    expect(scrollCalls(addSpy)).to.have.lengthOf(1);
+    const added = scrollCalls(addSpy)[0].args[1];
+    widget.parentNode.removeChild(widget);
+    expect(scrollCalls(removeSpy)).to.have.lengthOf(1);
+    // same function reference, otherwise removeEventListener is a no-op and the widget leaks
+    expect(scrollCalls(removeSpy)[0].args[1]).to.equal(added);
+  });
+
+  test('does not leave scroll listeners behind over repeated attach / detach cycles', () => {
+    const widget = document.createElement('nuxeo-selectivity');
+    for (let i = 0; i < 5; i++) {
+      document.body.appendChild(widget);
+      document.body.removeChild(widget);
+    }
+    const added = scrollCalls(addSpy).map((c) => c.args[1]);
+    const removed = scrollCalls(removeSpy).map((c) => c.args[1]);
+    expect(added).to.have.lengthOf(5);
+    expect(removed).to.deep.equal(added);
+  });
+
+  test('stops observing visibility and drops its references when detached', async () => {
+    const widget = await fixture(html`
+      <nuxeo-selectivity></nuxeo-selectivity>
+    `);
+    const observer = widget._visibilityObserver;
+    const disconnect = sinon.spy(observer, 'disconnect');
+    widget.parentNode.removeChild(widget);
+    expect(disconnect.calledOnce).to.be.true;
+    expect(widget._visibilityObserver).to.be.null;
+    expect(widget._scrollParent).to.be.null;
+  });
+});
+
 suite('nuxeo-selectivity', () => {
   let selectivityWidget;
   const data = ['Berlin', 'Lisbon', 'London', 'Rennes', 'Rome'];
@@ -1895,6 +1951,52 @@ suite('nuxeo-selectivity', () => {
       expect(destroySpy).to.have.been.calledOnce;
       expect(selectivityWidget._selectivity).to.equal(null);
       destroySpy.restore();
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // ELEMENTS-1887: harmonize error highlighting across form widgets — the label and the
+  // underline turn red when the widget is invalid (matching nuxeo-input's red underline).
+  // --------------------------------------------------------------------------
+  suite('invalid highlighting', () => {
+    const INVALID_COLOR = 'rgb(222, 53, 11)'; // #de350b
+
+    test('renders the label in the invalid color when invalid', async () => {
+      selectivityWidget = await fixture(html`
+        <nuxeo-selectivity label="City" .data=${data} invalid></nuxeo-selectivity>
+      `);
+      await flush();
+      const label = selectivityWidget.shadowRoot.querySelector('.label');
+      expect(getComputedStyle(label).color).to.equal(INVALID_COLOR);
+    });
+
+    test('does not apply the invalid color to the label when valid', async () => {
+      selectivityWidget = await fixture(html`
+        <nuxeo-selectivity label="City" .data=${data}></nuxeo-selectivity>
+      `);
+      await flush();
+      const label = selectivityWidget.shadowRoot.querySelector('.label');
+      expect(getComputedStyle(label).color).to.not.equal(INVALID_COLOR);
+    });
+
+    test('renders the underline in the invalid color when invalid', async () => {
+      selectivityWidget = await fixture(html`
+        <nuxeo-selectivity label="City" .data=${data} invalid></nuxeo-selectivity>
+      `);
+      await flush();
+      const underline = selectivityWidget.shadowRoot.querySelector('.underline');
+      expect(underline).to.not.be.null;
+      expect(getComputedStyle(underline).backgroundColor).to.equal(INVALID_COLOR);
+    });
+
+    test('does not apply the invalid color to the underline when valid', async () => {
+      selectivityWidget = await fixture(html`
+        <nuxeo-selectivity label="City" .data=${data}></nuxeo-selectivity>
+      `);
+      await flush();
+      const underline = selectivityWidget.shadowRoot.querySelector('.underline');
+      expect(underline).to.not.be.null;
+      expect(getComputedStyle(underline).backgroundColor).to.not.equal(INVALID_COLOR);
     });
   });
 });
